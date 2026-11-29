@@ -1,0 +1,55 @@
+name: kanalfwd
+# Yopiq kanaldagi oxirgi uzatilgan postni shu kanalga qayta uzatadi (Bahtiyor akaning hisobidan) — 2026-11-29:
+# "Yangilik tashlash" kanaliga tashlangan yangilik chiqmay qolsa, tuzatishdan keyin Bahtiyor akani bezovta qilmasdan qayta ishlatish uchun.
+on:
+  workflow_dispatch:
+    inputs:
+      chat:
+        description: "yangilik | fikr"
+        default: "yangilik"
+      msg:
+        description: "xabar raqami (bo'sh — oxirgi uzatilgan post)"
+        default: ""
+concurrency:
+  group: dk-session
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: pip install -q telethon
+      - env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          CHAT: ${{ inputs.chat }}
+          MSG: ${{ inputs.msg }}
+        run: |
+          python3 - <<'PY'
+          import asyncio, hashlib, json, os, urllib.request
+          from telethon import TelegramClient
+          from telethon.sessions import StringSession
+          key = hashlib.sha256(("ub-" + os.environ["BOT_TOKEN"]).encode()).hexdigest()[:40]
+          j = json.loads(urllib.request.urlopen(urllib.request.Request("https://inter-futbol-bot.gcw808.workers.dev/ub/dksweep", headers={"x-key": key, "user-agent": "kanalfwd"}), timeout=120).read())
+          cid = {"yangilik": -1005706824342, "fikr": -1005695824537}[os.environ["CHAT"]]
+          async def main():
+              c = TelegramClient(StringSession(j["session"]), int(os.environ["TG_API_ID"]), os.environ["TG_API_HASH"])
+              await c.connect()
+              await c.get_dialogs(limit=300)
+              m = None
+              if os.environ["MSG"].strip():
+                  m = await c.get_messages(cid, ids=int(os.environ["MSG"]))
+              else:
+                  async for x in c.iter_messages(cid, limit=30):
+                      if x.fwd_from and (x.message or "").strip():
+                          m = x; break
+              if not m:
+                  print("POST TOPILMADI"); return
+              print("uzatilmoqda:", m.id, " ".join((m.message or "").split())[:80])
+              await c.forward_messages(cid, m)
+              print("OK")
+              await c.disconnect()
+          asyncio.run(main())
+          PY
