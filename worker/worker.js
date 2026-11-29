@@ -1282,7 +1282,10 @@ async function espnMatch(m, H, A) {
       const h = cs.find((x) => x.homeAway === "home"), a = cs.find((x) => x.homeAway === "away"); if (!h || !a) continue;
       // ikkala jamoa ham mos kelishi va boshlanish vaqti bir xil bo'lishi shart (Dortmund–Betis AEK–Real Madrid bilan adashmasin)
       const ov = (tok, x) => espnTok([x.team?.displayName, x.team?.shortDisplayName, x.team?.name, x.team?.abbreviation].join(" ")).some((w) => [...tok].some((v) => v === w || (v.length >= 5 && w.length >= 5 && (v.startsWith(w) || w.startsWith(v)))));
-      if (Math.abs(Date.parse(e.date) - t) > 40 * 60e3 || !ov(hT, h) || !ov(aT, a)) continue;
+      // 2026-11-29, 573-post: "Deportivo" ESPN_STOP so'zi — "Deportivo La Coruña" nomi mos kelmay, Deportivo 1:5 Barcelona natijasi gollarsiz chiqdi.
+      // Endi bitta jamoa aniq mos kelsa va hisob ham, boshlanish vaqti ham bir xil bo'lsa — shu o'yin deb olinadi
+      const fts = m.score?.fullTime || {}; const sameScore = fts.home != null && +fts.home === +h.score && +fts.away === +a.score;
+      if (Math.abs(Date.parse(e.date) - t) > 40 * 60e3 || !((ov(hT, h) && ov(aT, a)) || (sameScore && (ov(hT, h) || ov(aT, a))))) continue;
       const sh = +h.score, sa = +a.score, done = !!e.status?.type?.completed;
       const gl = (c.details || []).filter((x) => x.scoringPlay && !x.shootout && (x.athletesInvolved || []).length);
       const side = (id) => gl.filter((x) => String(x.team?.id) === String(id));
