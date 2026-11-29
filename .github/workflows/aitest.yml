@@ -1,5 +1,5 @@
 name: aitest
-# Sun'iy intellekt sahnasini sinash: matn bo'yicha Gemini rasm chizadi, natija ish artefakti sifatida saqlanadi (kanalga chiqmaydi) — 2026-11-29
+# AI sahnani sinash (kanalga chiqmaydi): worker /ub/aiscene (Gemini) -> bo'lmasa card._ai_flux (FLUX); tayyor karta artefakt bo'lib saqlanadi — 2026-11-29
 on:
   workflow_dispatch:
     inputs:
@@ -12,29 +12,30 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 9
     steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pillow gradio_client
       - env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
           T: ${{ inputs.text }}
           C: ${{ inputs.clubs }}
         run: |
           python3 - <<'PY'
-          import base64, hashlib, json, os, urllib.parse, urllib.request
-          key = hashlib.sha256(("ub-" + os.environ["BOT_TOKEN"]).encode()).hexdigest()[:40]
-          u = "https://inter-futbol-bot.gcw808.workers.dev/ub/aiscene?" + urllib.parse.urlencode({"t": os.environ["T"], "c": os.environ["C"]})
-          a = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"x-key": key, "user-agent": "aitest"}), timeout=200).read())
-          print("OK:", a.get("ok"), "model:", a.get("model"), "why:", a.get("why"))
-          if a.get("b64"): open("ai.png", "wb").write(base64.b64decode(a["b64"]))
-          elif a.get("prompt"):
-              import time
-              pu = "https://image.pollinations.ai/prompt/" + urllib.parse.quote(a["prompt"][:1500]) + "?width=1080&height=1350&nologo=true&model=flux&referrer=interfutbol&seed=" + str(int(time.time()) % 100000)
-              r = urllib.request.urlopen(urllib.request.Request(pu, headers={"user-agent": "Mozilla/5.0"}), timeout=150)
-              raw = r.read(); print("FLUX:", r.headers.get("content-type"), len(raw))
-              open("ai.png", "wb").write(raw)
+          import base64, json, os, urllib.parse, urllib.request
+          import card
+          u = card.W + "/ub/aiscene?" + urllib.parse.urlencode({"t": os.environ["T"], "c": os.environ["C"]})
+          a = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"x-key": card.KEY, "user-agent": "aitest"}), timeout=200).read())
+          print("GEMINI:", a.get("ok"), a.get("model"), str(a.get("why"))[:150])
+          raw = base64.b64decode(a["b64"]) if a.get("b64") else card._ai_flux(a.get("prompt") or "")
+          if raw:
+              open("/tmp/ai.img", "wb").write(raw)
+              im = card.render_photo_v({"face": "file:///tmp/ai.img"})
+              im.convert("RGB").save("ai_card.jpg", quality=90); print("KARTA:", im.size)
           PY
       - uses: actions/upload-artifact@v4
         with:
           name: ai
-          path: ai.png
+          path: ai_card.jpg
           if-no-files-found: ignore

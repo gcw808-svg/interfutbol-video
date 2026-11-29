@@ -1689,6 +1689,44 @@ def render(j):
     return buf.getvalue()
 
 
+def _ai_flux(prompt):
+    # AI sahna zaxirasi (2026-11-29): FLUX — Hugging Face Space (gradio_client, HF_TOKEN), keyin Pollinations. Chiqmasa None.
+    seed = int(time.time()) % 100000
+    try:
+        try:
+            from gradio_client import Client
+        except ImportError:
+            import subprocess, sys
+            subprocess.run([sys.executable, "-m", "pip", "install", "-q", "gradio_client"], check=False, timeout=120)
+            from gradio_client import Client
+        for sp in ["black-forest-labs/FLUX.1-dev", "black-forest-labs/FLUX.1-schnell"]:
+            try:
+                c = Client(sp, token=os.environ.get("HF_TOKEN") or None)
+                kw = dict(prompt=prompt[:1800], seed=seed, randomize_seed=False, width=1024, height=1280, api_name="/infer")
+                if "schnell" in sp: kw["num_inference_steps"] = 4
+                else: kw.update(guidance_scale=3.5, num_inference_steps=28)
+                out = c.predict(**kw)
+                path = out[0] if isinstance(out, (list, tuple)) else out
+                if isinstance(path, dict): path = path.get("path") or path.get("url")
+                print("AI sahna:", sp)
+                return open(path, "rb").read()
+            except Exception as e:
+                print("FLUX", sp, str(e)[:160])
+    except Exception as e:
+        print("FLUX xato", str(e)[:160])
+    try:
+        pu = "https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt[:900]) + "?width=1080&height=1350&nologo=true&model=flux&referrer=interfutbol&seed=" + str(seed)
+        with urllib.request.urlopen(urllib.request.Request(pu, headers={"user-agent": UA}), timeout=150) as r:
+            raw, ct = r.read(), r.headers.get("content-type", "")
+        if "image" in ct and len(raw) > 20000:
+            print("AI sahna: Pollinations")
+            return raw
+        print("Pollinations:", ct, len(raw))
+    except Exception as e:
+        print("Pollinations xato", str(e)[:160])
+    return None
+
+
 def wapi(path, data=None, ctype="application/json"):
     req = urllib.request.Request(W + path, data=data, headers={"x-key": KEY, "content-type": ctype, "user-agent": "InterFutbolCard"}, method="POST" if data is not None else "GET")
     # vaqtinchalik 5xx/tarmoq xatosida 3 marta qayta urinadi (2026-11-08: 503 tufayli kartochka yangilanmay qolgan edi)
@@ -1728,19 +1766,14 @@ if __name__ == "__main__":
                     j["face"] = "file://" + pth
                     print("AI sahna:", a.get("model"))
                 elif a.get("prompt"):
-                    # Gemini rasm limiti yo'q/tugagan bo'lsa — zaxira: FLUX (Pollinations, bepul; statposter.py dagi kabi)
+                    # Gemini rasm limiti yo'q/tugagan bo'lsa — zaxira: FLUX (Hugging Face, statposter.py dagi kabi), keyin Pollinations
                     print("Gemini sahna chiqmadi:", str(a.get("why"))[:200])
-                    pu = "https://image.pollinations.ai/prompt/" + urllib.parse.quote(a["prompt"][:1500]) + "?width=1080&height=1350&nologo=true&model=flux&referrer=interfutbol&seed=" + str(int(time.time()) % 100000)
-                    with urllib.request.urlopen(urllib.request.Request(pu, headers={"user-agent": UA}), timeout=150) as r:
-                        raw, ct = r.read(), r.headers.get("content-type", "")
-                    if "image" in ct and len(raw) > 20000:
+                    raw = _ai_flux(a["prompt"])
+                    if raw:
                         pth = "/tmp/ai_%s.img" % job
                         open(pth, "wb").write(raw)
                         Image.open(pth).verify()
                         j["face"] = "file://" + pth
-                        print("AI sahna: FLUX")
-                    else:
-                        print("FLUX sahna chiqmadi:", ct, len(raw))
                 else:
                     print("AI sahna chiqmadi:", a.get("why"))
             except Exception as e:

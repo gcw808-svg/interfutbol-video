@@ -7,7 +7,7 @@ on:
 jobs:
   run:
     runs-on: ubuntu-latest  # ombor ochiq (2026-11-19) — daqiqalar bepul, to'liq server
-    timeout-minutes: 5
+    timeout-minutes: 9  # AI sahna (FLUX) 1–3 daqiqa olishi mumkin (2026-11-29)
     steps:
       - uses: actions/checkout@v4
       - run: ($(command -v sudo) apt-get update -qq > /dev/null 2>&1; $(command -v sudo) apt-get install -y -qq fonts-inter > /dev/null 2>&1 || true) && pip install pillow && (pip install -q numpy onnxruntime || true)
@@ -17,5 +17,6 @@ jobs:
       - name: Kartochka
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
           JOB: ${{ inputs.job }}
         run: python3 card.py
