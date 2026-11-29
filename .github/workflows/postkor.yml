@@ -1,0 +1,25 @@
+name: postkor
+# Kanal postining to'liq matni, tugmasi va rasm havolasini t.me embed sahifasidan chiqaradi (bulutli sessiyada t.me yopiq) — 2026-11-29
+on:
+  workflow_dispatch:
+    inputs:
+      post:
+        required: true
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-slim
+    timeout-minutes: 2
+    steps:
+      - env:
+          POST: ${{ inputs.post }}
+        run: |
+          python3 - <<'PY'
+          import os, re, html, urllib.request
+          h = urllib.request.urlopen(urllib.request.Request("https://t.me/Inter_Futbol_TV/%s?embed=1&mode=tme" % os.environ["POST"], headers={"user-agent": "Mozilla/5.0"}), timeout=30).read().decode()
+          t = re.search(r'class="tgme_widget_message_text[^"]*"[^>]*>(.*?)</div>', h, re.S)
+          print("MATN:", html.unescape(re.sub(r"<br\s*/?>", "\n", re.sub(r"<(?!br)[^>]+>", "", t.group(1)))) if t else "yo'q")
+          print("TUGMALAR:", re.findall(r'tgme_widget_message_inline_button[^>]*href="([^"]+)"', h))
+          print("RASM:", re.findall(r"background-image:url\('([^']+)'\)", h)[:2])
+          PY
