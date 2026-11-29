@@ -1801,6 +1801,7 @@ async function rasmRedo(env, chat, mid, quiet, ov) {
       const clubLogos = cls.map((u, k) => u || ESPN_CREST[ci.clubs[k]] || "").filter(Boolean).slice(0, 4);
       const own = ov && ov.face ? { face: ov.face, po: 0 } : await ownFace(env, mid, html); // ov — aniq berilgan surat (masalan stadion)
       const face0 = own ? own.face : await faceUrl(env, html, ov && ov.pick);
+      if (face0 || (ov && ov.face)) await markFaceUsed(env, (ov && ov.face) || face0); // bir surat — bir marta (2026-11-29)
       // needFace (2026-11-17, 300-post sabog'i): suratli postni qayta chizishda bazada surat topilmasa TEGILMAYDI — aks holda surat gerbli kartochkaga almashib qoladi
       if (ov && ov.needFace && !face0) return false;
       // MUALLIF YOZUVI RASMDA EMAS, POST MATNIDA (Bahtiyor aka, 2026-11-11: "rasmdagi Wikimedia yozuvini ko'rinmaydigan qil"): erkin litsenziya (CC BY / BY-SA)
@@ -1856,6 +1857,8 @@ async function squadByNumber(club, num) {
 // surat qo'yilmaydi (gerbli karta chiziladi) va adminga qaysi yil surati kerakligi yoziladi. Surat yili: y (izohdagi yil) yoki wt (Commons fayl nomidagi yil).
 const photoYear = (p) => +(p && p.y) || +((String((p && p.wt) || "").match(/(?<!\d)((?:19|20)\d\d)(?!\d)/) || [])[1] || 0);
 const eventYears = (post) => { const h = String(post || "").replace(/<[^>]+>/g, " ").split("\n").slice(0, 2).join(" "); if (/tavallud|tu[gğ]['ʻ‘’]?il|vafot|olamdan/i.test(h)) return null; const ys = [...h.matchAll(/(?<!\d)((?:19|20)\d\d)(?!\d)/g)].map((m) => +m[1]); const cy = new Date().getUTCFullYear(); if (!ys.length || ys.some((y) => y > cy - 2)) return null; return [Math.min(...ys), Math.max(...ys)]; };
+/* kanalda ishlatilgan surat belgisi (KV faceUsed: file_id -> vaqt) — 2026-11-29 */
+async function markFaceUsed(env, url, fid) { try { const f = fid || decodeURIComponent((String(url || "").match(/\/ph\/([^?&]+)/) || [])[1] || ""); if (!f) return; let U = await kvGet(env, "faceUsed", null); if (!U) { U = {}; const F = await kvGet(env, "faces", {}); for (const P of Object.values(F)) for (const x of P.ph || []) if (x.src) U[x.f] = 1; } if (U[f]) return; U[f] = Date.now(); await kvPut(env, "faceUsed", U); } catch (e) {} }
 async function faceUrl(env, post, pick, fresh) {
   try {
     const F = await kvGet(env, "faces", {}); const k = faceFor(F, post); if (!k) return "";
@@ -3314,6 +3317,7 @@ async function ubRoute(env, req, url) {
   // STADIONLAR BAZASI (2026-11-10): robot (stadium.yml) Wikimedia Commons'dan erkin litsenziyali stadion suratini rasmlar kanaliga tashlab, shu yerga yozadi
   // RASMLAR BAZASI TINIQLASHTIRUVCHISI (sharp.py, 2026-11-10): /ub/faces — baza; /ub/facesharp — tiniq nusxa eski surat o'rniga yoziladi
   if (url.pathname === "/ub/faces") return J(await kvGet(env, "faces", {}));
+  if (url.pathname === "/ub/faceused" && req.method === "POST") { const b = await req.json().catch(() => ({})); const F = await kvGet(env, "faces", {}); let n = 0; for (const P of Object.values(F)) for (const x of P.ph || []) if ((b.m || []).includes(x.m)) { await markFaceUsed(env, "", x.f); n++; } return J({ ok: true, n }); }
   // KANAL POSTLARIDAGI SURATLARNI BAZAGA O'TKAZISH (chanlib.py, 2026-11-10): /ub/faceprobe — post surati va undagi odam (ism post matnidan, yuzdan emas);
   // /ub/faceadd — tozalangan surat bazaga yoziladi; /ub/rasm — post rasmi bazadagi surat bilan qayta chiziladi
   if (url.pathname === "/ub/faceprobe" && req.method === "POST") {
