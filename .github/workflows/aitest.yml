@@ -8,7 +8,7 @@ on:
       clubs:
         default: ""
 permissions:
-  contents: read
+  contents: write
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -34,8 +34,8 @@ jobs:
               im = card.render_photo_v({"face": "file:///tmp/ai.img"})
               im.convert("RGB").save("ai_card.jpg", quality=90); print("KARTA:", im.size)
           PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ai
-          path: ai_card.jpg
-          if-no-files-found: ignore
+      - run: |
+          [ -f ai_card.jpg ] || exit 0
+          mkdir -p tmpimg && mv ai_card.jpg tmpimg/aitest.jpg
+          git config user.name "aitest" && git config user.email "aitest@users.noreply.github.com"
+          git add tmpimg/aitest.jpg && git commit -qm "aitest natijasi" && (git push -q || (git pull -q --rebase && git push -q))
