@@ -33,7 +33,7 @@ jobs:
               a = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"x-key": card.KEY, "user-agent": "aitest"}), timeout=200).read())
               print("AI:", a.get("ok"), a.get("model"), str(a.get("why"))[:200])
               if not a.get("b64"): break
-              r = base64.b64decode(a["b64"]); c = card._ai_check(r, a.get("sur") or "")
+              r = base64.b64decode(a["b64"]); c = card._ai_check(r, a.get("sur") or "", a.get("num") or "")
               print("NAZORAT", t + 1, c.get("ok"), c.get("bad"), c.get("raw"))
               if c.get("ok"): raw = r; break
           if raw:

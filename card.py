@@ -1734,22 +1734,22 @@ def _ai_flux(prompt, seed=None):
     return None
 
 
-def _ai_check(raw, sur):
+def _ai_check(raw, sur, num=""):
     # worker /ub/aicheck: forma orqasidagi familiya, ortiqcha raqam, yuz, buzuq qo'l-oyoq (Gemini ko'rish modeli)
     try:
-        rq = urllib.request.Request(W + "/ub/aicheck?sur=" + urllib.parse.quote(sur or ""), data=raw, headers={"x-key": KEY, "content-type": "application/octet-stream", "user-agent": "InterFutbolCard"})
+        rq = urllib.request.Request(W + "/ub/aicheck?sur=" + urllib.parse.quote(sur or "") + "&num=" + urllib.parse.quote(num or ""), data=raw, headers={"x-key": KEY, "content-type": "application/octet-stream", "user-agent": "InterFutbolCard"})
         return json.loads(urllib.request.urlopen(rq, timeout=60).read() or b"{}")
     except Exception as e:
         return {"ok": True, "skip": str(e)[:100]}
 
 
-def _ai_best(prompt, sur, tries=3):
+def _ai_best(prompt, sur, tries=3, num=""):
     # 3 tagacha urinish (har biri boshqa seed): nazoratdan o'tgan birinchi rasm olinadi; hech biri o'tmasa None — kartochka chiziladi
     for t in range(tries):
         raw = _ai_flux(prompt, (int(time.time()) + t * 7919) % 100000)
         if not raw:
             return None
-        c = _ai_check(raw, sur)
+        c = _ai_check(raw, sur, num)
         print("AI nazorat", t + 1, "ok" if c.get("ok") else c.get("bad"), c.get("skip") or "")
         if c.get("ok"):
             return raw
@@ -1786,23 +1786,23 @@ if __name__ == "__main__":
             # chiqmasa avvalgidek kartochka. Bitta urinish (qayta urinish yangi pullik/limitli generatsiya bo'ladi).
             try:
                 import base64
-                got, prompt, sur = None, "", ""
+                got, prompt, sur, num = None, "", "", ""
                 for t in range(3):
                     # 1) worker: Gemini (to'lov yoqilsa) yoki Cloudflare Workers AI FLUX; har urinishda boshqa seed, Gemini ko'rish nazorati
                     rq = urllib.request.Request(W + "/ub/aiscene?id=" + job + "&seed=" + str(1000 + t * 7919 + int(time.time()) % 1000), headers={"x-key": KEY, "user-agent": "InterFutbolCard"})
                     a = json.loads(urllib.request.urlopen(rq, timeout=200).read() or b"{}")
-                    prompt, sur = a.get("prompt") or prompt, a.get("sur") or sur
+                    prompt, sur, num = a.get("prompt") or prompt, a.get("sur") or sur, a.get("num") or num
                     if not (a.get("ok") and a.get("b64")):
                         print("AI sahna (worker) chiqmadi:", str(a.get("why"))[:200])
                         break
                     raw = base64.b64decode(a["b64"])
-                    c = _ai_check(raw, sur)
+                    c = _ai_check(raw, sur, num)
                     print("AI sahna:", a.get("model"), "| nazorat", t + 1, "ok" if c.get("ok") else c.get("bad"), c.get("skip") or "")
                     if c.get("ok"):
                         got = raw
                         break
                 if got is None and prompt and t == 0:
-                    got = _ai_best(prompt, sur)  # 2) zaxira: Hugging Face FLUX, Pollinations
+                    got = _ai_best(prompt, sur, num=num)  # 2) zaxira: Hugging Face FLUX, Pollinations
                 if got:
                     pth = "/tmp/ai_%s.img" % job
                     open(pth, "wb").write(got)
