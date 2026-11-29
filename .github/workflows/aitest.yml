@@ -7,6 +7,8 @@ on:
         required: true
       clubs:
         default: ""
+      out:
+        default: "aitest"
 permissions:
   contents: write
 jobs:
@@ -31,11 +33,11 @@ jobs:
           raw = base64.b64decode(a["b64"]) if a.get("b64") else card._ai_flux(a.get("prompt") or "")
           if raw:
               open("/tmp/ai.img", "wb").write(raw)
-              im = card.render_photo_v({"face": "file:///tmp/ai.img"})
+              print("PROMPT:", (a.get("prompt") or "")[:400]); im = card.render_photo_v({"face": "file:///tmp/ai.img", "aicrest": a.get("crest") or ""})
               im.convert("RGB").save("ai_card.jpg", quality=90); print("KARTA:", im.size)
           PY
       - run: |
           [ -f ai_card.jpg ] || exit 0
-          mkdir -p tmpimg && mv ai_card.jpg tmpimg/aitest.jpg
+          mkdir -p tmpimg && mv ai_card.jpg tmpimg/${{ inputs.out }}.jpg
           git config user.name "aitest" && git config user.email "aitest@users.noreply.github.com"
-          git add tmpimg/aitest.jpg && git commit -qm "aitest natijasi" && (git push -q || (git pull -q --rebase && git push -q))
+          git add tmpimg/${{ inputs.out }}.jpg && git commit -qm "aitest natijasi" && (git push -q || (git pull -q --rebase && git push -q))

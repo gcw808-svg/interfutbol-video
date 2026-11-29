@@ -1377,6 +1377,13 @@ def render_photo_v(j):
         face.info["box"] = None
     im = (_grade(_sharp_cover(face, Wd, Hd, 0.12), (10, 14, 22), GREEN, grain=False) if j.get("sr") else _grade(_cover(face, Wd, Hd, 0.12), (10, 14, 22), GREEN)).convert("RGB")
     # 2026-11-16: sarlavhasiz suratda past va tepa qoraytirilmaydi; 2026-11-17: iF belgisi to'q kvadratsiz, yagona o'lchamda
+    if j.get("aicrest"):
+        # AI SAHNA (2026-11-29, Bahtiyor aka: "bu yerda logo bo'lsin"): AI gerbni buzib chizadi — haqiqiy klub gerbi alohida, tepa chap burchakka yengil soya bilan qo'yiladi
+        cr = get_logo(j["aicrest"], 200)
+        if cr is not None:
+            cr = cr.convert("RGBA"); sh = Image.new("RGBA", (cr.width + 40, cr.height + 40), (0, 0, 0, 0))
+            sh.paste((0, 0, 0, 150), (20, 20), cr.split()[3]); sh = sh.filter(ImageFilter.GaussianBlur(10))
+            base_ = im.convert("RGBA"); base_.alpha_composite(sh, (36, 40)); base_.alpha_composite(cr, (56, 52)); im = base_.convert("RGB")
     if j.get("wm") == "tr":
         # "/rasm ID tepa" (Bahtiyor aka, 2026-11-15, 258-post: pastki burchakda iF klub gerbi ustiga tushgan): iF tepa o'ng burchakda, ostida yengil qorayish
         paste_mark(im, "tr")
@@ -1764,6 +1771,7 @@ if __name__ == "__main__":
                     open(pth, "wb").write(base64.b64decode(a["b64"]))
                     Image.open(pth).verify()
                     j["face"] = "file://" + pth
+                    j["aicrest"] = j.get("leftLogo") or (j.get("clubLogos") or [""])[0]
                     print("AI sahna:", a.get("model"))
                 elif a.get("prompt"):
                     # Gemini rasm limiti yo'q/tugagan bo'lsa — zaxira: FLUX (Hugging Face, statposter.py dagi kabi), keyin Pollinations
@@ -1774,6 +1782,7 @@ if __name__ == "__main__":
                         open(pth, "wb").write(raw)
                         Image.open(pth).verify()
                         j["face"] = "file://" + pth
+                        j["aicrest"] = j.get("leftLogo") or (j.get("clubLogos") or [""])[0]
                 else:
                     print("AI sahna chiqmadi:", a.get("why"))
             except Exception as e:
