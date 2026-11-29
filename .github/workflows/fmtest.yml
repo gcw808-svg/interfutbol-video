@@ -1,0 +1,26 @@
+name: fmtest
+# FotMob klub tarkibidan forma raqamlarini ko'rish (2026-11-29, AI sahna raqami uchun)
+on:
+  workflow_dispatch:
+    inputs:
+      club:
+        default: "Manchester City"
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-slim
+    timeout-minutes: 2
+    steps:
+      - env:
+          C: ${{ inputs.club }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.parse, urllib.request
+          g = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={"user-agent": "Mozilla/5.0 InterFutbolBot"}), timeout=30).read().decode()
+          j = json.loads(g("https://www.fotmob.com/api/data/search/suggest?lang=en&term=" + urllib.parse.quote(os.environ["C"])))
+          t = [x for gr in j for x in gr.get("suggestions", []) if x.get("type") == "team"][0]; print("TEAM", t["id"], t["name"])
+          txt = g("https://www.fotmob.com/api/data/teams?ccode3=UZB&id=%s" % t["id"])
+          print("LEN", len(txt)); print("SAMPLE", re.findall(r'"name":"[^"]{3,60}","shirtNumber":\d+', txt)[:40])
+          i = txt.find("shirtNumber"); print("CTX", txt[max(0,i-200):i+80])
+          PY
