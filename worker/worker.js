@@ -889,8 +889,8 @@ items.push(...(feed.type === "sitemap" ? parseSitemap(xml, feed.name) : feed.typ
     const TW = await kvGet(env, "topicW", {}); const tw = (i) => { let x = 0; for (const t of topicsOf(i.title + " " + (i.desc || ""))) x += TW[t] || 0; return Math.max(-0.9, Math.min(0.9, x)); };
     for (const i of st.queue) i.tw = tw(i);
     st.queue = st.queue
-    .filter((i) => Date.now() - i.date < MAX_AGE_HOURS * 3600e3 && isFocus(i))
-    .sort((a, b) => ((b.prio || 0) + (b.tw || 0)) - ((a.prio || 0) + (a.tw || 0)) || b.date - a.date)
+    .filter((i) => i.manual || (Date.now() - i.date < MAX_AGE_HOURS * 3600e3 && isFocus(i))) // qo'lda yuborilgan yangilik (manual) hech qachon tashlanmaydi
+    .sort((a, b) => (b.manual ? 1 : 0) - (a.manual ? 1 : 0) || ((b.prio || 0) + (b.tw || 0)) - ((a.prio || 0) + (a.tw || 0)) || b.date - a.date)
     .slice(0, QUEUE_LIMIT);
     st.vqueue = (st.vqueue || [])
     .filter((i) => i.video)
@@ -2660,6 +2660,43 @@ function refQuote(ref) {
     return `🎙 <b>SHAXSIY FIKR</b>\n\n${main}\n\n#ShaxsiyFikr`;
     }
 
+/* QO'LDA YANGILIK VA SHAXSIY FIKR KANALLARI (Bahtiyor aka, 2026-11-29: "yangilik tashlasam darrov tushunib olishi kerak, mendan fikr so'rayapti — chalkashlik"):
+   "Inter Futbol — Yangilik tashlash" kanaliga tashlangan HAR NARSA (uzatilgan post, matn, sayt havolasi) — YANGILIK: navbat boshiga "manual" bo'lib qo'yiladi va
+   tahlil qilinib avtomatik chiqadi. Manba posti surati olinmaydi (begona kanal belgisi bo'lishi mumkin) — bazadagi surat yoki kartochka.
+   "Inter Futbol — Shaxsiy fikr" kanaliga uzatilgan post — fikr manbasi (ref), keyin shu kanalga yuborilgan ovozli xabar — rahbar fikri (eski fikr oqimi, qoralama admin chatiga keladi). */
+const NEWS_IN = -1005706824342, FIKR_IN = -1005695824537;
+async function inChan(env, cp, ctx) {
+  const chat = cp.chat.id, rep = (text) => tg(env, "sendMessage", { chat_id: chat, reply_to_message_id: cp.message_id, text, disable_web_page_preview: true }).catch(() => null);
+  const admin = (await getAdmins(env))[0];
+  const text = String(cp.text || cp.caption || "").trim();
+  const isFwd = cp.forward_origin || cp.forward_from_chat || cp.forward_from;
+  if (cp.from && cp.from.is_bot) return;
+  if (chat === FIKR_IN) {
+    const voice = cp.voice || cp.audio;
+    if (voice) { if (!admin) return; await rep("🎙 Ovozli fikr qabul qilindi. Matnga o'girilib, tahrirlangach qoralama bot chatiga keladi."); const ref = await kvGet(env, "ref:" + admin, null); ctx.waitUntil(processVoice(env, admin, { file_id: voice.file_id, mime: voice.mime_type || "audio/ogg", ref }, Date.now() + 27000)); return; }
+    if (!text) { if (!cp.media_group_id) await rep("ℹ️ Bu kanalga fikr bildiriladigan postni uzating, keyin ovozli xabar yuboring."); return; }
+    let ref; try { ref = isFwd ? refFromForward(cp) : (/^\s*https?:\/\/\S+\s*$/.test(text) ? await refFromLink(text.trim()) : { author: "", text: text.slice(0, 3000), link: "" }); } catch (e) { ref = null; }
+    if (!ref || !ref.text) { await rep("⚠️ Bu postdan matnni o'qib bo'lmadi."); return; }
+    if (admin) await kvPut(env, "ref:" + admin, ref, { expirationTtl: 3 * 3600 });
+    await rep("📌 Fikr manbasi saqlandi" + (ref.author ? " (" + ref.author + ")" : "") + ". Endi shu kanalga ovozli xabar yuboring (3 soat ichida).");
+    return;
+  }
+  // YANGILIK
+  if (!text) { if (!cp.media_group_id) await rep("ℹ️ Postda matn yo'q. Yangilik matni bor postni tashlang."); return; }
+  const url = (text.match(/^\s*(https?:\/\/\S+)\s*$/) || [])[1];
+  if (url && !/^https?:\/\/(www\.)?(t\.me|telegram\.me)\//i.test(url)) { await newsFromLink(env, chat, url); return; }
+  let src = url ? null : text, author = "", link = "";
+  if (isFwd) { const r = refFromForward(cp); author = r.author; link = r.link; }
+  if (url) { try { const r = await refFromLink(url); src = r.text; author = r.author; link = url; } catch (e) {} }
+  if (!src || src.length < 40) { await rep("⚠️ Yangilik matnini o'qib bo'lmadi yoki juda qisqa."); return; }
+  src = src.replace(/(^|\s)@[A-Za-z0-9_]{4,}/g, " ").replace(/https?:\/\/t\.me\/\S+/g, " ").replace(/[ \t]+\n/g, "\n").trim();
+  const title = (src.split(/\n|(?<=[.!?])\s/)[0] || src).slice(0, 160);
+  const st = (await kvGet(env, "st", null)) || { idx: 0, queue: [], seen: [], titles: [] }; st.queue = st.queue || [];
+  if (st.queue.some((x) => x && x.manual && x.title === title)) { await rep("ℹ️ Bu yangilik allaqachon navbatda turibdi."); return; }
+  st.queue.unshift({ title, desc: src.slice(0, 600), text: "(Bu matn boshqa Telegram kanalining posti. Undagi faktlarni o'z uslubimizda qayta yoz; kanal imzosi, boshqa kanal va telekanallar reklamasi yoki havolasi, muallifning shaxsiy taxmin va savollari postga kirmasin.)\n" + src.slice(0, 4000), link: "", tg: link, source: author || "Telegram", date: Date.now(), manual: 1 });
+  await kvPut(env, "st", st);
+  await rep("📰 Yangilik qabul qilindi. Tahlil qilinib, tekshiruvdan o'tgach 10 daqiqa ichida kanalga chiqadi. Natijasini bot chatiga yozaman.");
+}
 async function newsFromLink(env, chat, url) {
   let title = "", desc = "", img = "";
   try {
@@ -3569,7 +3606,7 @@ async function ubRoute(env, req, url) {
 const UKB = { inline_keyboard: [[{ text: "✅ Chop etish", callback_data: "ucpub" }], [{ text: "✏️ Tahrirlash", callback_data: "ucedit" }, { text: "❌ Bekor qilish", callback_data: "ucskip" }]] };
 async function onUpdate(env, u, ctx) {
     const cp = u.channel_post || u.edited_channel_post;
-    if (cp) { if (cp.chat && cp.chat.id === LIB_CHAT) await libIndex(env, cp, !!u.edited_channel_post); return; } // asosiy kanal postlari e'tiborsiz
+    if (cp) { if (cp.chat && (cp.chat.id === NEWS_IN || cp.chat.id === FIKR_IN) && !u.edited_channel_post) { await inChan(env, cp, ctx); return; } if (cp.chat && cp.chat.id === LIB_CHAT) await libIndex(env, cp, !!u.edited_channel_post); return; } // asosiy kanal postlari e'tiborsiz
     const admins = await getAdmins(env);
   await mergeCemoji(env);
 
