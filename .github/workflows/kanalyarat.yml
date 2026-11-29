@@ -1,0 +1,58 @@
+name: kanalyarat
+# Bahtiyor akaning hisobidan yopiq kanal yaratib, muharrir botni unga admin qiladi — 2026-11-29:
+# "Inter Futbol — Yangilik tashlash" (tashlangan har narsa = yangilik) va "Inter Futbol — Shaxsiy fikr" (rahbar fikri).
+# Kanal shu nom bilan allaqachon bo'lsa, qayta yaratilmaydi — faqat ID va bot huquqi tekshiriladi.
+on:
+  workflow_dispatch:
+    inputs:
+      names:
+        description: "kanal nomlari, | bilan"
+        default: "Inter Futbol — Yangilik tashlash|Inter Futbol — Shaxsiy fikr"
+      bot:
+        default: "InterFutbolMuharrirBot"
+concurrency:
+  group: dk-session  # Telegram seansini bir vaqtda faqat BITTA ish ishlatadi
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - run: pip install -q telethon
+      - env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          NAMES: ${{ inputs.names }}
+          BOTU: ${{ inputs.bot }}
+        run: |
+          python3 - <<'PY'
+          import asyncio, hashlib, json, os, urllib.request
+          from telethon import TelegramClient, functions, types
+          from telethon.sessions import StringSession
+          key = hashlib.sha256(("ub-" + os.environ["BOT_TOKEN"]).encode()).hexdigest()[:40]
+          j = json.loads(urllib.request.urlopen(urllib.request.Request("https://inter-futbol-bot.gcw808.workers.dev/ub/dksweep", headers={"x-key": key, "user-agent": "kanalyarat"}), timeout=120).read())
+          names = [n.strip() for n in os.environ["NAMES"].split("|") if n.strip()]
+          rights = types.ChatAdminRights(post_messages=True, edit_messages=True, delete_messages=True)
+          async def main():
+              c = TelegramClient(StringSession(j["session"]), int(os.environ["TG_API_ID"]), os.environ["TG_API_HASH"])
+              await c.connect()
+              have = {}
+              async for d in c.iter_dialogs(limit=400):
+                  if d.is_channel and not d.is_group:
+                      have[d.name] = d.entity
+              bot = await c.get_entity(os.environ["BOTU"])
+              for n in names:
+                  ch = have.get(n)
+                  if ch is None:
+                      r = await c(functions.channels.CreateChannelRequest(title=n, about="Inter Futbol ichki kanali. Faqat Bahtiyor aka va muharrir bot.", broadcast=True))
+                      ch = r.chats[0]
+                      print("YARATILDI:", n)
+                  else:
+                      print("BOR EDI:", n)
+                  await c(functions.channels.EditAdminRequest(channel=ch, user_id=bot, admin_rights=rights, rank="muharrir"))
+                  print("  id=-100" + str(ch.id), "| bot admin: ok")
+              await c.disconnect()
+          asyncio.run(main())
+          PY
