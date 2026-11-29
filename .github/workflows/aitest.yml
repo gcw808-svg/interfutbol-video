@@ -9,6 +9,8 @@ on:
         default: ""
       out:
         default: "aitest"
+      sc:
+        default: "0"
 permissions:
   contents: write
 jobs:
@@ -23,15 +25,16 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           T: ${{ inputs.text }}
           C: ${{ inputs.clubs }}
+          SC: ${{ inputs.sc }}
         run: |
           python3 - <<'PY'
           import base64, json, os, urllib.parse, urllib.request
           import card
           raw = None
           for t in range(4):
-              u = card.W + "/ub/aiscene?" + urllib.parse.urlencode({"t": os.environ["T"], "c": os.environ["C"], "seed": 1000 + t * 7919})
+              u = card.W + "/ub/aiscene?" + urllib.parse.urlencode({"t": os.environ["T"], "c": os.environ["C"], "seed": 1000 + t * 7919, "sc": os.environ.get("SC", "0")})
               a = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"x-key": card.KEY, "user-agent": "aitest"}), timeout=200).read())
-              print("AI:", a.get("ok"), a.get("model"), "familiya:", a.get("sur"), "raqam:", a.get("num"), str(a.get("why"))[:200])
+              print("AI:", a.get("ok"), a.get("model"), "familiya:", a.get("sur"), "raqam:", a.get("num"), "sahna:", a.get("scene"), str(a.get("why"))[:200])
               if not a.get("b64"): break
               r = base64.b64decode(a["b64"]); c = card._ai_check(r, a.get("sur") or "", a.get("num") or "")
               print("NAZORAT", t + 1, c.get("ok"), c.get("bad"), c.get("raw"))
