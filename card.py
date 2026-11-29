@@ -1787,7 +1787,7 @@ if __name__ == "__main__":
             try:
                 import base64
                 got, prompt, sur, num = None, "", "", ""
-                for t in range(3):
+                for t in range(4):
                     # 1) worker: Gemini (to'lov yoqilsa) yoki Cloudflare Workers AI FLUX; har urinishda boshqa seed, Gemini ko'rish nazorati
                     rq = urllib.request.Request(W + "/ub/aiscene?id=" + job + "&seed=" + str(1000 + t * 7919 + int(time.time()) % 1000), headers={"x-key": KEY, "user-agent": "InterFutbolCard"})
                     a = json.loads(urllib.request.urlopen(rq, timeout=200).read() or b"{}")
