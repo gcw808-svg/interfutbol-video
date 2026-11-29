@@ -14,7 +14,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
     steps:
       - run: pip install -q pillow numpy
       - env:
@@ -39,8 +39,8 @@ jobs:
               # eng yaxshi moslik: post rasmi qirqilgan bo'lishi mumkin — baza suratini bir necha qirqimda solishtiramiz
               A = np.asarray(a.resize((48, 48)), float); A = (A - A.mean()) / (A.std() + 1e-6); best = -1
               w, h = b.size
-              for fx in (1.0, 0.8, 0.65):
-                  for fy in (1.0, 0.8, 0.65):
+              for fx in (1.0, 0.75):
+                  for fy in (1.0, 0.75):
                       cw, ch = int(w * fx), int(h * fy)
                       for ox in (0, (w - cw) // 2, w - cw):
                           for oy in (0, (h - ch) // 2, h - ch):
@@ -52,10 +52,11 @@ jobs:
               try: base.append((i + 1, p, vec(get(W + "/ph/" + urllib.parse.quote(p["f"], safe="")))))
               except Exception as e: print("baza", i + 1, "yuklanmadi", e)
           for post in os.environ["POSTS"].split():
-              h = get("https://t.me/Inter_Futbol_TV/%s?embed=1&mode=tme" % post).decode()
+              try: h = get("https://t.me/Inter_Futbol_TV/%s?embed=1&mode=tme" % post).decode()
+              except Exception as e: print(post, "xato", e); continue
               u = re.findall(r"background-image:url\('([^']+)'\)", h)
               if not u: print(post, "rasm yo'q"); continue
               a = vec(get(u[0]))
               sc = sorted(((sim(a, b), i, p.get("cl"), p.get("m")) for i, p, b in base), reverse=True)
-              print("POST", post, "->", " | ".join("%d(%s, m%s): %.2f" % (i, cl, m, s) for s, i, cl, m in sc))
+              print("POST", post, flush=True) if False else print("POST", post, "->", " | ".join("%d(%s, m%s): %.2f" % (i, cl, m, s) for s, i, cl, m in sc))
           PY
