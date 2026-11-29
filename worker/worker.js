@@ -2682,21 +2682,42 @@ async function inChan(env, cp, ctx) {
     await rep("📌 Fikr manbasi saqlandi" + (ref.author ? " (" + ref.author + ")" : "") + ". Endi shu kanalga ovozli xabar yuboring (3 soat ichida).");
     return;
   }
-  // YANGILIK
+  // YANGILIK (2026-11-29, Bahtiyor aka: "tashlagan matn mazmunini chuqur o'zgartirma, shunchaki yengil tahrirlab, imlo xatolarini tuzat, rasmni ham o'zgartirma —
+  // chunki bu yangilikni o'zimiz topib chiqaryapmiz"): matn YENGIL tahrir (lotin yozuvi, imlo, nisbiy sana -> aniq sana, imzo olib tashlanadi), surat — postning O'Z surati.
+  // Sayt havolasi (faqat havola) — avvalgidek newsFromLink (muharrir to'liq yozadi).
   if (!text) { if (!cp.media_group_id) await rep("ℹ️ Postda matn yo'q. Yangilik matni bor postni tashlang."); return; }
   const url = (text.match(/^\s*(https?:\/\/\S+)\s*$/) || [])[1];
   if (url && !/^https?:\/\/(www\.)?(t\.me|telegram\.me)\//i.test(url)) { await newsFromLink(env, chat, url); return; }
-  let src = url ? null : text, author = "", link = "";
-  if (isFwd) { const r = refFromForward(cp); author = r.author; link = r.link; }
-  if (url) { try { const r = await refFromLink(url); src = r.text; author = r.author; link = url; } catch (e) {} }
-  if (!src || src.length < 40) { await rep("⚠️ Yangilik matnini o'qib bo'lmadi yoki juda qisqa."); return; }
-  src = src.replace(/(^|\s)@[A-Za-z0-9_]{4,}/g, " ").replace(/https?:\/\/t\.me\/\S+/g, " ").replace(/[ \t]+\n/g, "\n").trim();
-  const title = (src.split(/\n|(?<=[.!?])\s/)[0] || src).slice(0, 160);
-  const st = (await kvGet(env, "st", null)) || { idx: 0, queue: [], seen: [], titles: [] }; st.queue = st.queue || [];
-  if (st.queue.some((x) => x && x.manual && x.title === title)) { await rep("ℹ️ Bu yangilik allaqachon navbatda turibdi."); return; }
-  st.queue.unshift({ title, desc: src.slice(0, 600), text: "(Bu matn boshqa Telegram kanalining posti, " + todayUz() + " da (Toshkent vaqti) olingan: undagi \"bugun\", \"ertaga\" — shu sanaga nisbatan; postda ularni aniq sana yili bilan yoz. O'yin haqida bo'lsa turnir va turni ham ko'rsat. Undagi faktlarni o'z uslubimizda qayta yoz; kanal imzosi, boshqa kanal va telekanallar reklamasi yoki havolasi, muallifning shaxsiy taxmin va savollari postga kirmasin.)\n" + src.slice(0, 4000), link: "", tg: link, source: author || "Telegram", date: Date.now(), manual: 1 });
-  await kvPut(env, "st", st);
-  await rep("📰 Yangilik qabul qilindi. Tahlil qilinib, tekshiruvdan o'tgach 10 daqiqa ichida kanalga chiqadi. Natijasini bot chatiga yozaman.");
+  let src = url ? null : text;
+  if (url) { try { src = (await refFromLink(url)).text; } catch (e) {} }
+  if (!src || src.length < 20) { await rep("⚠️ Yangilik matnini o'qib bo'lmadi yoki juda qisqa."); return; }
+  const photo = (cp.photo || []).slice(-1)[0]?.file_id || (cp.document && /^image\//.test(cp.document.mime_type || "") ? cp.document.file_id : null);
+  await rep("📰 Yangilik qabul qilindi. Yengil tahrirlanib, 1–2 daqiqada kanalga chiqadi.");
+  ctx.waitUntil(lightPublish(env, chat, cp.message_id, src, photo, admin).catch((e) => rep("⚠️ Kanalga chiqmadi: " + String((e && e.message) || e).slice(0, 200))));
+}
+const LIGHT_PROMPT = (src) => `Quyidagi Telegram post matnini "Inter Futbol" kanali uchun YENGIL tahrirla. Bu yangilikni kanal rahbari o'zi tanlagan — mazmuni unga yoqqan.
+QAT'IY QOIDALAR:
+- Mazmun, jumlalar tartibi, ohang va BARCHA ma'lumotlar AYNAN saqlansin (qaysi telekanalda namoyish etilishi, soat, ismlar, savollar ham). Hech narsa qo'shma, qisqartirma, qayta yozma.
+- Kirill yozuvida bo'lsa o'zbek lotin yozuviga o'gir; imlo va tinish belgilari xatolarini tuzat.
+- Faqat quyidagilar o'zgaradi: oxiridagi muallif imzosi (@username) va havolalar olib tashlanadi (telekanal NOMI qoladi); "bugun", "ertaga", "kecha" kabi nisbiy sana aniq sana bilan almashtiriladi (hozir: ${todayUz()}, Toshkent vaqti; masalan "Bugun" -> "2026-yil 29-noyabr kuni").
+- Klub, futbolchi, murabbiy, liga va telekanal nomlari rasmiy lotin yozuvida (Arsenal, Manchester City, Premier League, SETANTA SPORTS) va ⟦ ⟧ ichida; o'zbek futbolchilari ismi o'zbekcha (Abduqodir Husanov) va ⟦ ⟧ siz; davlat nomlari o'zbekcha.
+- Birinchi gapni <b></b> ichiga ol (sarlavha), keyin bo'sh qator va qolgan matn. Faqat <b> tegidan foydalan.
+- Oxirida bo'sh qatordan keyin 2–3 ta heshteg: klublar va liga, inglizcha (#Arsenal #ManchesterCity #PremierLeague).
+Faqat tayyor postni qaytar, izohsiz.
+
+Matn:
+${src}`;
+async function lightPublish(env, chat, mid, src, photo, admin) {
+  let post = "";
+  try { post = await callGemini(env, LIGHT_PROMPT(src), 0.2, Date.now() + 40000, 2048, false, true); } catch (e) { post = await callOR(env, LIGHT_PROMPT(src), 0.2, 2048, Date.now() + 60000); }
+  post = postClean(String(post || "").replace(/^```[a-z]*\s*|```\s*$/g, "").trim());
+  if (!post) throw new Error("tahrirlovchi model javob bermadi");
+  await rememberNews(env, post).catch(() => null);
+  let r;
+  if (photo) { r = await userPublish(env, post, photo, null, null, admin).catch(() => null); if (!r) r = await publish(env, post, photo, null, null); }
+  else { await resultJob(env, post, null, { kind: "news" }); r = { ok: true, card: 1 }; }
+  const ok = r && (r.ok || r.queued || r.held);
+  await tg(env, "sendMessage", { chat_id: chat, reply_to_message_id: mid, text: ok ? (r.held ? "🛑 Nazoratchi postni to'xtatdi — sababi bot chatida." : photo ? "✅ Kanalga yuborildi (o'z surati bilan)." : "✅ Suratsiz post — kartochka chizilib, 2–3 daqiqada chiqadi.") : "⚠️ Kanalga chiqmadi: " + String(r?.description || "noma'lum xato").slice(0, 200) }).catch(() => null);
 }
 async function newsFromLink(env, chat, url) {
   let title = "", desc = "", img = "";
