@@ -1886,6 +1886,12 @@ async function aiScene(env, cj) {
   const API = "https://generativelanguage.googleapis.com/v1beta/models";
   if (!AI_MODELS) { try { const j = await (await fetch(API + "?pageSize=300", { headers: { "x-goog-api-key": key } })).json(); AI_MODELS = (j.models || []).filter((m) => /image/.test(m.name) && (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => m.name.split("/").pop()).sort((a, b) => (/preview/.test(a) - /preview/.test(b)) || (/pro/.test(a) - /pro/.test(b))); } catch (e) { AI_MODELS = []; } }
   const tried = [];
+  // CLOUDFLARE WORKERS AI (2026-11-29): kuniga 10 000 neyron bepul — FLUX.1 schnell (~60 neyron/rasm). asosiy bepul yo'l; Gemini (Nano Banana) faqat to'lov yoqilsa ishlaydi — keyin sinaladi.
+  if (env.AI) {
+    for (const [m, inp] of [["@cf/black-forest-labs/flux-1-schnell", { prompt: prompt.slice(0, 2000), steps: 8, seed: cj.__seed || Math.floor(Math.random() * 1e6) }]]) {
+      try { const r = await env.AI.run(m, inp); const b64 = r && (r.image || (r.result && r.result.image)); if (b64) return { ok: true, model: m.split("/").pop(), sur: cj.__sur, mime: "image/jpeg", b64 }; tried.push(m + ": bo'sh javob"); } catch (e) { tried.push(m + ": " + String(e.message || e).slice(0, 100)); }
+    }
+  }
   for (const m of AI_MODELS.slice(0, 4)) {
     for (const cfg of [{ responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "4:5" } }, { responseModalities: ["TEXT", "IMAGE"] }]) {
       try {
@@ -1898,13 +1904,7 @@ async function aiScene(env, cj) {
       } catch (e) { tried.push(m + ": " + e.message); break; }
     }
   }
-  // CLOUDFLARE WORKERS AI (2026-11-29): kuniga 10 000 neyron bepul — FLUX.1 schnell (~60 neyron/rasm). Gemini rasm limiti yo'q bo'lsa asosiy yo'l.
-  if (env.AI) {
-    for (const [m, inp] of [["@cf/black-forest-labs/flux-1-schnell", { prompt: prompt.slice(0, 2000), steps: 8, seed: cj.__seed || Math.floor(Math.random() * 1e6) }]]) {
-      try { const r = await env.AI.run(m, inp); const b64 = r && (r.image || (r.result && r.result.image)); if (b64) return { ok: true, model: m.split("/").pop(), sur: cj.__sur, mime: "image/jpeg", b64 }; tried.push(m + ": bo'sh javob"); } catch (e) { tried.push(m + ": " + String(e.message || e).slice(0, 100)); }
-    }
-  }
-  return { ok: false, prompt, sur: cj.__sur, why: tried.join(" | ").slice(0, 400) || "rasm modeli topilmadi" };
+  return { ok: false, prompt, sur: cj.__sur, why: tried.join(" | ").slice(0, 900) || "rasm modeli topilmadi" };
 }
 async function faceUrl(env, post, pick, fresh) {
   try {
