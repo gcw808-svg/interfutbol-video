@@ -1662,7 +1662,7 @@ async function healthCheck(env) { const now = Date.now(), d = tashDate(now), h =
   const isNews1 = (extra.kind || "res") === "news";
   const stat1 = isNews1 && /#Raqamlarda/i.test(post) ? statFromPost(post) : null, legion1 = isNews1 && /#Legionerlar\b/i.test(post) ? await legionFromPost(env, post, idx) : null, scorers1 = isNews1 && /#Topurarlar\b/i.test(post) ? await scorersFromPost(env, post, idx) : null;
   const chan2 = stat1 || legion1 || scorers1 ? dataCap(chan1) : chan1;
-  await kvPut(env, "cjob:" + id, { ...ci, home: cardNm(ci.home), away: cardNm(ci.away), league: newAlpha(lgName || ""), homeLogo, awayLogo, leagueLogo, leftLogo: (extra.kind || "res") === "news" ? await leftCrest(env, post, ci, idx) : "", ...((extra.kind || "res") === "news" ? await pairLogos(env, post, idx) : {}), clubLogos, stat: stat1, face: face1, legion: legion1, scorers: scorers1, legend: extra.legend || null, ...(extra.goals || {}), chan: chan2, nocap: stat1 || legion1 || scorers1 ? 1 : 0, to: to || null, url: extra.url || null, kind: extra.kind || "res", story: (!to && (extra.kind || "res") === "res" && STORY_BIG.test(ci.home + " " + ci.away + " " + (lgName || ""))) ? await storyQuota(env) : 0 }, { expirationTtl: 7 * 3600 });
+  await kvPut(env, "cjob:" + id, { ...ci, home: cardNm(ci.home), away: cardNm(ci.away), league: newAlpha(lgName || ""), homeLogo, awayLogo, leagueLogo, leftLogo: (extra.kind || "res") === "news" ? await leftCrest(env, post, ci, idx) : "", ...((extra.kind || "res") === "news" ? await pairLogos(env, post, idx) : {}), clubLogos, stat: stat1, face: face1, ai: isNews1 && !face1 && !stat1 && !legion1 && !scorers1 && !(extra.legend && extra.legend.name) && !/#OyinOldidan|#Tarkib|#Natija/i.test(post) ? 1 : 0, legion: legion1, scorers: scorers1, legend: extra.legend || null, ...(extra.goals || {}), chan: chan2, nocap: stat1 || legion1 || scorers1 ? 1 : 0, to: to || null, url: extra.url || null, kind: extra.kind || "res", story: (!to && (extra.kind || "res") === "res" && STORY_BIG.test(ci.home + " " + ci.away + " " + (lgName || ""))) ? await storyQuota(env) : 0 }, { expirationTtl: 7 * 3600 });
   if (to) return ghDispatch(env, "card.yml", { job: id });
   const w = await kvGet(env, "resWait", []); w.push({ id, post, t: Date.now(), url: extra.url || null, kind: extra.kind || "res" }); await kvPut(env, "resWait", w.slice(-20));
   await ghDispatch(env, "card.yml", { job: id }).catch(() => {}); // chizilmasa resFallback qayta urinadi (2026-11-13: subrequest chegarasi xatosi autoNews hisoblagichini buzmasin)
@@ -1859,6 +1859,31 @@ const photoYear = (p) => +(p && p.y) || +((String((p && p.wt) || "").match(/(?<!
 const eventYears = (post) => { const h = String(post || "").replace(/<[^>]+>/g, " ").split("\n").slice(0, 2).join(" "); if (/tavallud|tu[gğ]['ʻ‘’]?il|vafot|olamdan/i.test(h)) return null; const ys = [...h.matchAll(/(?<!\d)((?:19|20)\d\d)(?!\d)/g)].map((m) => +m[1]); const cy = new Date().getUTCFullYear(); if (!ys.length || ys.some((y) => y > cy - 2)) return null; return [Math.min(...ys), Math.max(...ys)]; };
 /* kanalda ishlatilgan surat belgisi (KV faceUsed: file_id -> vaqt) — 2026-11-29 */
 async function markFaceUsed(env, url, fid) { try { const f = fid || decodeURIComponent((String(url || "").match(/\/ph\/([^?&]+)/) || [])[1] || ""); if (!f) return; let U = await kvGet(env, "faceUsed", null); if (!U) { U = {}; const F = await kvGet(env, "faces", {}); for (const P of Object.values(F)) for (const x of P.ph || []) if (x.src) U[x.f] = 1; } if (U[f]) return; U[f] = Date.now(); await kvPut(env, "faceUsed", U); } catch (e) {} }
+const AI_STYLE = "Photorealistic editorial sports photograph for a football news channel, vertical 4:5 composition, cinematic dramatic stadium lighting, shallow depth of field, rich colors. STRICT RULES: do NOT show any real, recognizable person; any players appear only from behind, in silhouette or far away with faces not visible; absolutely no text, letters, numbers, logos, club crests, sponsor marks or watermarks anywhere (shirts are plain in club colors). No gambling or betting imagery.";
+let AI_MODELS = null;
+async function aiScene(env, cj) {
+  const head = String(cj.chan || "").split("\n")[0].replace(/<[^>]+>/g, "").replace(/[⟦⟧]/g, "").trim().slice(0, 220);
+  const body = String(cj.chan || "").replace(/<[^>]+>/g, " ").replace(/[⟦⟧]/g, "").replace(/#\S+/g, "").replace(/\s+/g, " ").trim().slice(0, 700);
+  const clubs = [...new Set([...(cj.clubs || []), cj.home, cj.away].filter(Boolean))].slice(0, 3);
+  const prompt = AI_STYLE + "\nScene idea — illustrate the mood and situation of this news (do not write it as text): \"" + head + "\". Context: " + body + (clubs.length ? "\nClubs involved (use their kit colors only, no crests): " + clubs.join(", ") + "." : "");
+  const key = env.GEMINI_KEY; if (!key) return { ok: false, why: "Gemini kaliti yo'q" };
+  const API = "https://generativelanguage.googleapis.com/v1beta/models";
+  if (!AI_MODELS) { try { const j = await (await fetch(API + "?pageSize=300", { headers: { "x-goog-api-key": key } })).json(); AI_MODELS = (j.models || []).filter((m) => /image/.test(m.name) && (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => m.name.split("/").pop()).sort((a, b) => (/preview/.test(a) - /preview/.test(b)) || (/pro/.test(a) - /pro/.test(b))); } catch (e) { AI_MODELS = []; } }
+  const tried = [];
+  for (const m of AI_MODELS.slice(0, 4)) {
+    for (const cfg of [{ responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "4:5" } }, { responseModalities: ["TEXT", "IMAGE"] }]) {
+      try {
+        const r = await fetch(API + "/" + m + ":generateContent", { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg }), signal: AbortSignal.timeout(90000) });
+        const j = await r.json().catch(() => ({}));
+        const part = (j.candidates || []).flatMap((c) => (c.content && c.content.parts) || []).find((p) => p.inlineData && p.inlineData.data);
+        if (part) return { ok: true, model: m, mime: part.inlineData.mimeType || "image/png", b64: part.inlineData.data };
+        tried.push(m + ": " + String((j.error && j.error.message) || (j.candidates && j.candidates[0] && j.candidates[0].finishReason) || r.status).slice(0, 80));
+        if (r.status === 400 && cfg.imageConfig) continue; else break;
+      } catch (e) { tried.push(m + ": " + e.message); break; }
+    }
+  }
+  return { ok: false, why: tried.join(" | ").slice(0, 400) || "rasm modeli topilmadi" };
+}
 async function faceUrl(env, post, pick, fresh) {
   try {
     const F = await kvGet(env, "faces", {}); const k = faceFor(F, post); if (!k) return "";
@@ -3317,6 +3342,10 @@ async function ubRoute(env, req, url) {
   // STADIONLAR BAZASI (2026-11-10): robot (stadium.yml) Wikimedia Commons'dan erkin litsenziyali stadion suratini rasmlar kanaliga tashlab, shu yerga yozadi
   // RASMLAR BAZASI TINIQLASHTIRUVCHISI (sharp.py, 2026-11-10): /ub/faces — baza; /ub/facesharp — tiniq nusxa eski surat o'rniga yoziladi
   if (url.pathname === "/ub/faces") return J(await kvGet(env, "faces", {}));
+  /* SUN'IY INTELLEKT SAHNASI (Bahtiyor aka, 2026-11-29: "baza yoki boshqa rasm topa olmasa — yangilik matni asosida rasm generatsiya qilinsin"; hozircha faqat Gemini):
+     card.py bazada ishlatilmagan surat bo'lmagan yangilik uchun shu manzildan rasm so'raydi; base64 qaytariladi (o'girish card.py da — worker protsessori tejaladi).
+     Haqiqiy odam yuzi, yozuv, logotip chizilmaydi; chiqmasa card.py avvalgidek kartochka chizadi. */
+  if (url.pathname === "/ub/aiscene") { const cj = url.searchParams.get("t") ? { chan: url.searchParams.get("t"), clubs: (url.searchParams.get("c") || "").split("|").filter(Boolean) } : await kvGet(env, "cjob:" + (url.searchParams.get("id") || ""), null); if (!cj) return J({ ok: false, why: "cjob yo'q" }); return J(await aiScene(env, cj)); }
   if (url.pathname === "/ub/faceused" && req.method === "POST") { const b = await req.json().catch(() => ({})); const F = await kvGet(env, "faces", {}); let n = 0; for (const P of Object.values(F)) for (const x of P.ph || []) if ((b.m || []).includes(x.m)) { await markFaceUsed(env, "", x.f); n++; } return J({ ok: true, n }); }
   // KANAL POSTLARIDAGI SURATLARNI BAZAGA O'TKAZISH (chanlib.py, 2026-11-10): /ub/faceprobe — post surati va undagi odam (ism post matnidan, yuzdan emas);
   // /ub/faceadd — tozalangan surat bazaga yoziladi; /ub/rasm — post rasmi bazadagi surat bilan qayta chiziladi

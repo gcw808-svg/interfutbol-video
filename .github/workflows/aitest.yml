@@ -1,0 +1,34 @@
+name: aitest
+# Sun'iy intellekt sahnasini sinash: matn bo'yicha Gemini rasm chizadi, natija ish artefakti sifatida saqlanadi (kanalga chiqmaydi) — 2026-11-29
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        required: true
+      clubs:
+        default: ""
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          T: ${{ inputs.text }}
+          C: ${{ inputs.clubs }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, urllib.parse, urllib.request
+          key = hashlib.sha256(("ub-" + os.environ["BOT_TOKEN"]).encode()).hexdigest()[:40]
+          u = "https://inter-futbol-bot.gcw808.workers.dev/ub/aiscene?" + urllib.parse.urlencode({"t": os.environ["T"], "c": os.environ["C"]})
+          a = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"x-key": key, "user-agent": "aitest"}), timeout=200).read())
+          print("OK:", a.get("ok"), "model:", a.get("model"), "why:", a.get("why"))
+          if a.get("b64"): open("ai.png", "wb").write(base64.b64decode(a["b64"]))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai
+          path: ai.png
+          if-no-files-found: ignore

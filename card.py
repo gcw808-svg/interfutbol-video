@@ -1714,6 +1714,23 @@ if __name__ == "__main__":
         job = None
     if job:
         j = wapi("/ub/cjob?id=" + job)
+        if j and j.get("ai") and not j.get("face"):
+            # SUN'IY INTELLEKT SAHNASI (2026-11-29): bazada ishlatilmagan surat yo'q — Gemini yangilik asosida sahna chizadi (worker /ub/aiscene);
+            # chiqmasa avvalgidek kartochka. Bitta urinish (qayta urinish yangi pullik/limitli generatsiya bo'ladi).
+            try:
+                import base64
+                rq = urllib.request.Request(W + "/ub/aiscene?id=" + job, headers={"x-key": KEY, "user-agent": "InterFutbolCard"})
+                a = json.loads(urllib.request.urlopen(rq, timeout=200).read() or b"{}")
+                if a.get("ok") and a.get("b64"):
+                    pth = "/tmp/ai_%s.img" % job
+                    open(pth, "wb").write(base64.b64decode(a["b64"]))
+                    Image.open(pth).verify()
+                    j["face"] = "file://" + pth
+                    print("AI sahna:", a.get("model"))
+                else:
+                    print("AI sahna chiqmadi:", a.get("why"))
+            except Exception as e:
+                print("AI sahna xato:", e)
         if j:
             img = render(j)
             wapi("/ub/card?id=" + job + ("&miss=" + urllib.parse.quote("|".join(sorted(set(MISSING)))) if MISSING else ""), img, "image/png")
