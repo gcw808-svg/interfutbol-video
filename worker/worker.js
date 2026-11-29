@@ -1879,7 +1879,8 @@ async function aiScene(env, cj) {
   // KIMLIGI SOCH, TERI VA FORMADAN BILINSIN (Bahtiyor aka, 2026-11-29: "Haaland orqa tarafdan bo'lsa sochi sariq, Husanov City formasida sochi qora — yuzi bo'lmasa ham kimligi bilinib tursin"):
   // postdagi odam bazada bo'lsa uning haqiqiy suratidan tashqi ko'rinishi (soch, teri, gavda) bir marta tavsiflanadi (KV looks), familiyasi forma orqasiga yoziladi
   let who = "";
-  try { const F = await kvGet(env, "faces", {}); const k = faceFor(F, cj.chan || ""); if (k) { const lk = await personLook(env, k, F[k]); const sur = String(F[k].n || "").split(" ").pop().toUpperCase(); who = "The main figure is " + (lk.look ? "a footballer with " + lk.look : "a footballer") + ", standing with his back to the camera so his face is not visible" + (sur ? ", the back of his shirt shows the surname \"" + sur + "\"" + (lk.num ? " and the number " + lk.num : "") : "") + ". "; } } catch (e) {}
+  try { const F = await kvGet(env, "faces", {}); const k = faceFor(F, cj.chan || ""); if (k) { const lk = await personLook(env, k, F[k]); const sur = String(F[k].n || "").split(" ").pop().toUpperCase(); who = "The main figure is " + (lk.look ? "a footballer with " + lk.look : "a footballer") + ", standing with his back to the camera so his face is not visible" + (sur ? ", the back of his shirt shows the surname \"" + sur + "\"" + (lk.num ? " in large letters, and NO number anywhere on the shirt" : "") : "") + ". "; } } catch (e) {}
+  cj.__sur = (who.match(/surname \"([^\"]+)\"/) || [])[1] || "";
   const prompt = who + (kc ? "He wears the " + kc + " (plain fabric, no crest, no sponsor). " : "") + AI_STYLE + "\nScene idea — illustrate the mood and situation of this news (do not write it as text): \"" + head + "\". Context: " + body + (clubs.length ? "\nClubs involved (use their kit colors only, no crests): " + clubs.join(", ") + "." : "");
   const key = env.GEMINI_KEY; if (!key) return { ok: false, why: "Gemini kaliti yo'q" };
   const API = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -1891,13 +1892,13 @@ async function aiScene(env, cj) {
         const r = await fetch(API + "/" + m + ":generateContent", { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg }), signal: AbortSignal.timeout(90000) });
         const j = await r.json().catch(() => ({}));
         const part = (j.candidates || []).flatMap((c) => (c.content && c.content.parts) || []).find((p) => p.inlineData && p.inlineData.data);
-        if (part) return { ok: true, model: m, mime: part.inlineData.mimeType || "image/png", b64: part.inlineData.data };
+        if (part) return { ok: true, model: m, sur: cj.__sur, mime: part.inlineData.mimeType || "image/png", b64: part.inlineData.data };
         tried.push(m + ": " + String((j.error && j.error.message) || (j.candidates && j.candidates[0] && j.candidates[0].finishReason) || r.status).slice(0, 80));
         if (r.status === 400 && cfg.imageConfig) continue; else break;
       } catch (e) { tried.push(m + ": " + e.message); break; }
     }
   }
-  return { ok: false, prompt, why: tried.join(" | ").slice(0, 400) || "rasm modeli topilmadi" };
+  return { ok: false, prompt, sur: cj.__sur, why: tried.join(" | ").slice(0, 400) || "rasm modeli topilmadi" };
 }
 async function faceUrl(env, post, pick, fresh) {
   try {
@@ -3360,6 +3361,8 @@ async function ubRoute(env, req, url) {
   /* SUN'IY INTELLEKT SAHNASI (Bahtiyor aka, 2026-11-29: "baza yoki boshqa rasm topa olmasa — yangilik matni asosida rasm generatsiya qilinsin"; hozircha faqat Gemini):
      card.py bazada ishlatilmagan surat bo'lmagan yangilik uchun shu manzildan rasm so'raydi; base64 qaytariladi (o'girish card.py da — worker protsessori tejaladi).
      Haqiqiy odam yuzi, yozuv, logotip chizilmaydi; chiqmasa card.py avvalgidek kartochka chizadi. */
+  /* AI rasm nazorati (2026-11-29, Haaland sinovi: FLUX "HALAND 10" deb yozgan): forma orqasidagi yozuv, yuz ko'rinishi va ortiqcha yozuv Gemini ko'rish modeli bilan tekshiriladi */
+  if (url.pathname === "/ub/aicheck" && req.method === "POST") { const sur = String(url.searchParams.get("sur") || ""); let img; try { img = await (await env.IMAGES.input(new Blob([await req.arrayBuffer()]).stream()).transform({ width: 768 }).output({ format: "image/jpeg", quality: 80 })).response().arrayBuffer(); } catch (e) { return J({ ok: true, skip: "rasm o'qilmadi" }); } const q = 'Inspect this football image. Answer ONLY JSON: {"shirt_text":"<exact letters printed on the back of the main player\'s shirt, or empty>","number":"<digits on the shirt or empty>","face_visible":<true if the main player\'s face is clearly visible>,"other_text":<true if any other readable words, garbled letters or fake logos appear>,"deformed":<true if hands, arms or body look clearly deformed>}'; try { const raw = await callGemini(env, [{ text: q }, { inline_data: { mime_type: "image/jpeg", data: toB64(img) } }], 0, Date.now() + 25000, 512, false, true); const j = JSON.parse(raw.match(/\{[\s\S]*\}/)[0]); const st = String(j.shirt_text || "").toUpperCase().replace(/[^A-ZÀ-Ž]/g, ""); const bad = []; if (sur && st !== sur.toUpperCase().replace(/[^A-ZÀ-Ž]/g, "")) bad.push("familiya: " + (st || "yo'q")); if (j.number && String(j.number).replace(/\D/g, "")) bad.push("raqam: " + j.number); if (j.face_visible === true) bad.push("yuz ko'rinadi"); if (j.deformed === true) bad.push("qo'l-oyoq buzuq"); return J({ ok: !bad.length, bad, raw: j }); } catch (e) { return J({ ok: true, skip: String(e.message || e).slice(0, 100) }); } }
   if (url.pathname === "/ub/aiscene") { const cj = url.searchParams.get("t") ? { chan: url.searchParams.get("t"), clubs: (url.searchParams.get("c") || "").split("|").filter(Boolean) } : await kvGet(env, "cjob:" + (url.searchParams.get("id") || ""), null); if (!cj) return J({ ok: false, why: "cjob yo'q" }); const res = await aiScene(env, cj); if (url.searchParams.get("t") && cj.clubs[0]) res.crest = await logoUrl(env, cj.clubs[0], await kvGet(env, "lgidx", {})).catch(() => ""); return J(res); }
   if (url.pathname === "/ub/faceused" && req.method === "POST") { const b = await req.json().catch(() => ({})); const F = await kvGet(env, "faces", {}); let n = 0; for (const P of Object.values(F)) for (const x of P.ph || []) if ((b.m || []).includes(x.m)) { await markFaceUsed(env, "", x.f); n++; } return J({ ok: true, n }); }
   // KANAL POSTLARIDAGI SURATLARNI BAZAGA O'TKAZISH (chanlib.py, 2026-11-10): /ub/faceprobe — post surati va undagi odam (ism post matnidan, yuzdan emas);

@@ -1696,9 +1696,9 @@ def render(j):
     return buf.getvalue()
 
 
-def _ai_flux(prompt):
+def _ai_flux(prompt, seed=None):
     # AI sahna zaxirasi (2026-11-29): FLUX — Hugging Face Space (gradio_client, HF_TOKEN), keyin Pollinations. Chiqmasa None.
-    seed = int(time.time()) % 100000
+    seed = seed if seed is not None else int(time.time()) % 100000
     try:
         try:
             from gradio_client import Client
@@ -1731,6 +1731,28 @@ def _ai_flux(prompt):
         print("Pollinations:", ct, len(raw))
     except Exception as e:
         print("Pollinations xato", str(e)[:160])
+    return None
+
+
+def _ai_check(raw, sur):
+    # worker /ub/aicheck: forma orqasidagi familiya, ortiqcha raqam, yuz, buzuq qo'l-oyoq (Gemini ko'rish modeli)
+    try:
+        rq = urllib.request.Request(W + "/ub/aicheck?sur=" + urllib.parse.quote(sur or ""), data=raw, headers={"x-key": KEY, "content-type": "application/octet-stream", "user-agent": "InterFutbolCard"})
+        return json.loads(urllib.request.urlopen(rq, timeout=60).read() or b"{}")
+    except Exception as e:
+        return {"ok": True, "skip": str(e)[:100]}
+
+
+def _ai_best(prompt, sur, tries=3):
+    # 3 tagacha urinish (har biri boshqa seed): nazoratdan o'tgan birinchi rasm olinadi; hech biri o'tmasa None — kartochka chiziladi
+    for t in range(tries):
+        raw = _ai_flux(prompt, (int(time.time()) + t * 7919) % 100000)
+        if not raw:
+            return None
+        c = _ai_check(raw, sur)
+        print("AI nazorat", t + 1, "ok" if c.get("ok") else c.get("bad"), c.get("skip") or "")
+        if c.get("ok"):
+            return raw
     return None
 
 
@@ -1776,7 +1798,7 @@ if __name__ == "__main__":
                 elif a.get("prompt"):
                     # Gemini rasm limiti yo'q/tugagan bo'lsa — zaxira: FLUX (Hugging Face, statposter.py dagi kabi), keyin Pollinations
                     print("Gemini sahna chiqmadi:", str(a.get("why"))[:200])
-                    raw = _ai_flux(a["prompt"])
+                    raw = _ai_best(a["prompt"], a.get("sur") or "")
                     if raw:
                         pth = "/tmp/ai_%s.img" % job
                         open(pth, "wb").write(raw)
