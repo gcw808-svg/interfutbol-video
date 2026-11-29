@@ -1867,7 +1867,7 @@ async function faceUrl(env, post, pick, fresh) {
     if (!pick) { const pt = " " + pnorm(String(post).replace(/<[^>]+>/g, " ")) + " "; const hit = L.filter((p) => p.cl && pt.includes(" " + pnorm(p.cl) + " ")); if (hit.length) L = hit; else { const free = L.filter((p) => !p.cl); if (free.length) L = free; } }
     // BIR SURAT — BIR MARTA (Bahtiyor aka, 2026-11-29, 563-post: Nico Paz surati avval ham ishlatilgan — "kanal bir marta foydalangan rasmidan boshqa foydalanmasin"):
     // yangi post uchun (fresh) kanalda hali chiqmagan surat olinadi; hammasi ishlatilgan bo'lsa surat qo'yilmaydi (kartochka). Qayta chizishda (/rasm) shu postning surati qoladi.
-    let U = null; if (fresh && !pick) { U = await kvGet(env, "faceUsed", null); if (!U) { U = {}; for (const P of Object.values(F)) for (const x of P.ph || []) if (x.src) U[x.f] = 1; } // birinchi marta: kanal postlaridan olingan suratlar — ishlatilgan L = L.filter((x) => !U[x.f]); if (!L.length) return ""; }
+    let U = null; if (fresh && !pick) { U = await kvGet(env, "faceUsed", null); if (!U) { U = {}; for (const P of Object.values(F)) for (const x of P.ph || []) if (x.src) U[x.f] = 1; } /* birinchi marta: kanal postlaridan olingan suratlar — ishlatilgan */ L = L.filter((x) => !U[x.f]); if (!L.length) return ""; }
     const p = pick ? L[(pick - 1) % L.length] : L[Math.floor(Date.now() / 3600e3) % L.length];
     if (U) { U[p.f] = Date.now(); const ks = Object.keys(U); if (ks.length > 3000) for (const k2 of ks.sort((a, b) => U[a] - U[b]).slice(0, ks.length - 3000)) delete U[k2]; await kvPut(env, "faceUsed", U); }
     // IKKI KISHILIK SURAT (2026-11-22, 414-post): "Lionel Messi va Cristiano Ronaldo" kabi juftlik kaliti — karta yotiq (1600x900) chiziladi, tik qirqilsa ikkalasi ham kesilib qoladi
