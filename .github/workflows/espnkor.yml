@@ -1,0 +1,36 @@
+name: espnkor
+# ESPN o'yin ma'lumoti (gollar, kartochkalar) — natija posti tekshiruvi uchun (2026-11-29, 573-post)
+on:
+  workflow_dispatch:
+    inputs:
+      league:
+        default: "esp.1"
+      date:
+        required: true
+      team:
+        required: true
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-slim
+    timeout-minutes: 2
+    steps:
+      - env:
+          L: ${{ inputs.league }}
+          D: ${{ inputs.date }}
+          T: ${{ inputs.team }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          g = lambda u: json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"user-agent": "Mozilla/5.0"}), timeout=30).read())
+          j = g("https://site.api.espn.com/apis/site/v2/sports/soccer/%s/scoreboard?dates=%s" % (os.environ["L"], os.environ["D"]))
+          for e in j.get("events", []):
+              if os.environ["T"].lower() not in e["name"].lower(): continue
+              c = e["competitions"][0]; print("O'YIN:", e["id"], e["name"], e["status"]["type"]["description"], [(x["team"]["displayName"], x["score"]) for x in c["competitors"]])
+              for d in c.get("details", []):
+                  print("  ", d.get("clock", {}).get("displayValue"), d.get("type", {}).get("text"), [a.get("displayName") for a in d.get("athletesInvolved", [])], d.get("team", {}).get("id"), "pen" if d.get("penaltyKick") else "", "og" if d.get("ownGoal") else "")
+              s = g("https://site.api.espn.com/apis/site/v2/sports/soccer/%s/summary?event=%s" % (os.environ["L"], e["id"]))
+              for k in s.get("keyEvents", []):
+                  if k.get("scoringPlay") or "Card" in str(k.get("type", {}).get("text")): print("  KEY", k.get("clock", {}).get("displayValue"), k.get("type", {}).get("text"), k.get("text", "")[:140])
+          PY
