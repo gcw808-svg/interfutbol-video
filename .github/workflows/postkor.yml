@@ -6,12 +6,13 @@ on:
       post:
         required: true
 permissions:
-  contents: read
+  contents: write
 jobs:
   run:
     runs-on: ubuntu-slim
     timeout-minutes: 2
     steps:
+      - uses: actions/checkout@v4
       - env:
           POST: ${{ inputs.post }}
         run: |
@@ -21,5 +22,10 @@ jobs:
           t = re.search(r'class="tgme_widget_message_text[^"]*"[^>]*>(.*?)</div>', h, re.S)
           print("MATN:", html.unescape(re.sub(r"<br\s*/?>", "\n", re.sub(r"<(?!br)[^>]+>", "", t.group(1)))) if t else "yo'q")
           print("TUGMALAR:", re.findall(r'tgme_widget_message_inline_button[^>]*href="([^"]+)"', h))
-          print("RASM:", re.findall(r"background-image:url\('([^']+)'\)", h)[:2])
+          rs = re.findall(r"background-image:url\('([^']+)'\)", h); print("RASM:", rs[:2])
+          if rs:
+              os.makedirs("tmpimg", exist_ok=True); open("tmpimg/post_%s.jpg" % os.environ["POST"], "wb").write(urllib.request.urlopen(urllib.request.Request(rs[0], headers={"user-agent": "Mozilla/5.0"}), timeout=30).read())
           PY
+      - run: |
+          git config user.name "postkor" && git config user.email "postkor@users.noreply.github.com"
+          git add tmpimg/post_*.jpg 2>/dev/null && git commit -qm "postkor rasm" && (git push -q || (git pull -q --rebase && git push -q)) || true
