@@ -24,5 +24,5 @@ jobs:
           assert os.environ["P"].startswith("/ub/")
           key = hashlib.sha256(("ub-" + os.environ["BOT_TOKEN"]).encode()).hexdigest()[:40]
           r = urllib.request.urlopen(urllib.request.Request("https://inter-futbol-bot.gcw808.workers.dev" + os.environ["P"], data=os.environ["B"].encode(), headers={"x-key": key, "content-type": "application/json", "user-agent": "ubcall"}), timeout=90)
-          print("JAVOB:", r.read().decode()[:500])
+          b = r.read().decode(); print("JAVOB:", b[:300], "...", b[-700:])
           PY
