@@ -2694,7 +2694,7 @@ async function inChan(env, cp, ctx) {
   const title = (src.split(/\n|(?<=[.!?])\s/)[0] || src).slice(0, 160);
   const st = (await kvGet(env, "st", null)) || { idx: 0, queue: [], seen: [], titles: [] }; st.queue = st.queue || [];
   if (st.queue.some((x) => x && x.manual && x.title === title)) { await rep("ℹ️ Bu yangilik allaqachon navbatda turibdi."); return; }
-  st.queue.unshift({ title, desc: src.slice(0, 600), text: "(Bu matn boshqa Telegram kanalining posti. Undagi faktlarni o'z uslubimizda qayta yoz; kanal imzosi, boshqa kanal va telekanallar reklamasi yoki havolasi, muallifning shaxsiy taxmin va savollari postga kirmasin.)\n" + src.slice(0, 4000), link: "", tg: link, source: author || "Telegram", date: Date.now(), manual: 1 });
+  st.queue.unshift({ title, desc: src.slice(0, 600), text: "(Bu matn boshqa Telegram kanalining posti, " + todayUz() + " da (Toshkent vaqti) olingan: undagi \"bugun\", \"ertaga\" — shu sanaga nisbatan; postda ularni aniq sana yili bilan yoz. O'yin haqida bo'lsa turnir va turni ham ko'rsat. Undagi faktlarni o'z uslubimizda qayta yoz; kanal imzosi, boshqa kanal va telekanallar reklamasi yoki havolasi, muallifning shaxsiy taxmin va savollari postga kirmasin.)\n" + src.slice(0, 4000), link: "", tg: link, source: author || "Telegram", date: Date.now(), manual: 1 });
   await kvPut(env, "st", st);
   await rep("📰 Yangilik qabul qilindi. Tahlil qilinib, tekshiruvdan o'tgach 10 daqiqa ichida kanalga chiqadi. Natijasini bot chatiga yozaman.");
 }
