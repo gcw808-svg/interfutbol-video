@@ -1888,7 +1888,7 @@ async function aiScene(env, cj) {
   const tried = [];
   // CLOUDFLARE WORKERS AI (2026-11-29): kuniga 10 000 neyron bepul — FLUX.1 schnell (~60 neyron/rasm). asosiy bepul yo'l; Gemini (Nano Banana) faqat to'lov yoqilsa ishlaydi — keyin sinaladi.
   if (env.AI) {
-    for (const [m, inp] of [["@cf/black-forest-labs/flux-1-schnell", { prompt: prompt.slice(0, 2000), steps: 8, seed: cj.__seed || Math.floor(Math.random() * 1e6) }]]) {
+    for (const [m, inp] of [["@cf/black-forest-labs/flux-1-schnell", { prompt: prompt.slice(0, 1990) + " (v" + (cj.__seed || Math.floor(Math.random() * 1e6)) + ")", steps: 8 }]]) {
       try { const r = await env.AI.run(m, inp); const b64 = r && (r.image || (r.result && r.result.image)); if (b64) return { ok: true, model: m.split("/").pop(), sur: cj.__sur, mime: "image/jpeg", b64 }; tried.push(m + ": bo'sh javob"); } catch (e) { tried.push(m + ": " + String(e.message || e).slice(0, 100)); }
     }
   }
