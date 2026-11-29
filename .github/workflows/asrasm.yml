@@ -1,0 +1,50 @@
+name: asrasm
+# Kanal postining rasmini yopiq kanaldagi (Yangilik tashlash / fikr) xabarning ASL surati bilan almashtiradi; post matni o'zgarmaydi (/ub/repimg, x-keep) — 2026-11-29, 562-post.
+on:
+  workflow_dispatch:
+    inputs:
+      post:
+        required: true
+      chat:
+        default: "yangilik"
+      msg:
+        required: true
+concurrency:
+  group: dk-session
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: pip install -q telethon
+      - env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          CHAT: ${{ inputs.chat }}
+          MSG: ${{ inputs.msg }}
+          POST: ${{ inputs.post }}
+        run: |
+          python3 - <<'PY'
+          import asyncio, hashlib, json, os, urllib.request
+          from telethon import TelegramClient
+          from telethon.sessions import StringSession
+          W = "https://inter-futbol-bot.gcw808.workers.dev"
+          key = hashlib.sha256(("ub-" + os.environ["BOT_TOKEN"]).encode()).hexdigest()[:40]
+          H = {"x-key": key, "user-agent": "InterFutbolAsrasm"}
+          j = json.loads(urllib.request.urlopen(urllib.request.Request(W + "/ub/dksweep", headers=H), timeout=120).read())
+          cid = {"yangilik": -1005706824342, "fikr": -1005695824537}[os.environ["CHAT"]]
+          async def main():
+              c = TelegramClient(StringSession(j["session"]), int(os.environ["TG_API_ID"]), os.environ["TG_API_HASH"])
+              await c.connect(); await c.get_dialogs(limit=300)
+              m = await c.get_messages(cid, ids=int(os.environ["MSG"]))
+              buf = await c.download_media(m, file=bytes)
+              await c.disconnect()
+              print("surat:", len(buf or b""), "bayt")
+              return buf
+          buf = asyncio.run(main())
+          r = urllib.request.urlopen(urllib.request.Request(W + "/ub/repimg?id=" + os.environ["POST"], data=buf, headers={**H, "content-type": "image/jpeg", "x-keep": "1"}), timeout=90).read().decode()[:200]
+          print("javob:", r)
+          PY
