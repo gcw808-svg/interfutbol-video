@@ -1786,27 +1786,29 @@ if __name__ == "__main__":
             # chiqmasa avvalgidek kartochka. Bitta urinish (qayta urinish yangi pullik/limitli generatsiya bo'ladi).
             try:
                 import base64
-                rq = urllib.request.Request(W + "/ub/aiscene?id=" + job, headers={"x-key": KEY, "user-agent": "InterFutbolCard"})
-                a = json.loads(urllib.request.urlopen(rq, timeout=200).read() or b"{}")
-                if a.get("ok") and a.get("b64"):
+                got, prompt, sur = None, "", ""
+                for t in range(3):
+                    # 1) worker: Gemini (to'lov yoqilsa) yoki Cloudflare Workers AI FLUX; har urinishda boshqa seed, Gemini ko'rish nazorati
+                    rq = urllib.request.Request(W + "/ub/aiscene?id=" + job + "&seed=" + str(1000 + t * 7919 + int(time.time()) % 1000), headers={"x-key": KEY, "user-agent": "InterFutbolCard"})
+                    a = json.loads(urllib.request.urlopen(rq, timeout=200).read() or b"{}")
+                    prompt, sur = a.get("prompt") or prompt, a.get("sur") or sur
+                    if not (a.get("ok") and a.get("b64")):
+                        print("AI sahna (worker) chiqmadi:", str(a.get("why"))[:200])
+                        break
+                    raw = base64.b64decode(a["b64"])
+                    c = _ai_check(raw, sur)
+                    print("AI sahna:", a.get("model"), "| nazorat", t + 1, "ok" if c.get("ok") else c.get("bad"), c.get("skip") or "")
+                    if c.get("ok"):
+                        got = raw
+                        break
+                if got is None and prompt and t == 0:
+                    got = _ai_best(prompt, sur)  # 2) zaxira: Hugging Face FLUX, Pollinations
+                if got:
                     pth = "/tmp/ai_%s.img" % job
-                    open(pth, "wb").write(base64.b64decode(a["b64"]))
+                    open(pth, "wb").write(got)
                     Image.open(pth).verify()
                     j["face"] = "file://" + pth
                     j["aicrest"] = j.get("leftLogo") or (j.get("clubLogos") or [""])[0]
-                    print("AI sahna:", a.get("model"))
-                elif a.get("prompt"):
-                    # Gemini rasm limiti yo'q/tugagan bo'lsa — zaxira: FLUX (Hugging Face, statposter.py dagi kabi), keyin Pollinations
-                    print("Gemini sahna chiqmadi:", str(a.get("why"))[:200])
-                    raw = _ai_best(a["prompt"], a.get("sur") or "")
-                    if raw:
-                        pth = "/tmp/ai_%s.img" % job
-                        open(pth, "wb").write(raw)
-                        Image.open(pth).verify()
-                        j["face"] = "file://" + pth
-                        j["aicrest"] = j.get("leftLogo") or (j.get("clubLogos") or [""])[0]
-                else:
-                    print("AI sahna chiqmadi:", a.get("why"))
             except Exception as e:
                 print("AI sahna xato:", e)
         if j:
