@@ -1727,6 +1727,20 @@ if __name__ == "__main__":
                     Image.open(pth).verify()
                     j["face"] = "file://" + pth
                     print("AI sahna:", a.get("model"))
+                elif a.get("prompt"):
+                    # Gemini rasm limiti yo'q/tugagan bo'lsa — zaxira: FLUX (Pollinations, bepul; statposter.py dagi kabi)
+                    print("Gemini sahna chiqmadi:", str(a.get("why"))[:200])
+                    pu = "https://image.pollinations.ai/prompt/" + urllib.parse.quote(a["prompt"][:1500]) + "?width=1080&height=1350&nologo=true&model=flux&referrer=interfutbol&seed=" + str(int(time.time()) % 100000)
+                    with urllib.request.urlopen(urllib.request.Request(pu, headers={"user-agent": UA}), timeout=150) as r:
+                        raw, ct = r.read(), r.headers.get("content-type", "")
+                    if "image" in ct and len(raw) > 20000:
+                        pth = "/tmp/ai_%s.img" % job
+                        open(pth, "wb").write(raw)
+                        Image.open(pth).verify()
+                        j["face"] = "file://" + pth
+                        print("AI sahna: FLUX")
+                    else:
+                        print("FLUX sahna chiqmadi:", ct, len(raw))
                 else:
                     print("AI sahna chiqmadi:", a.get("why"))
             except Exception as e:

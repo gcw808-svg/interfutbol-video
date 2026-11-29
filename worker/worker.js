@@ -1882,7 +1882,7 @@ async function aiScene(env, cj) {
       } catch (e) { tried.push(m + ": " + e.message); break; }
     }
   }
-  return { ok: false, why: tried.join(" | ").slice(0, 400) || "rasm modeli topilmadi" };
+  return { ok: false, prompt, why: tried.join(" | ").slice(0, 400) || "rasm modeli topilmadi" };
 }
 async function faceUrl(env, post, pick, fresh) {
   try {

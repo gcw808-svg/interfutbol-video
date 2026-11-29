@@ -26,6 +26,12 @@ jobs:
           a = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"x-key": key, "user-agent": "aitest"}), timeout=200).read())
           print("OK:", a.get("ok"), "model:", a.get("model"), "why:", a.get("why"))
           if a.get("b64"): open("ai.png", "wb").write(base64.b64decode(a["b64"]))
+          elif a.get("prompt"):
+              import time
+              pu = "https://image.pollinations.ai/prompt/" + urllib.parse.quote(a["prompt"][:1500]) + "?width=1080&height=1350&nologo=true&model=flux&referrer=interfutbol&seed=" + str(int(time.time()) % 100000)
+              r = urllib.request.urlopen(urllib.request.Request(pu, headers={"user-agent": "Mozilla/5.0"}), timeout=150)
+              raw = r.read(); print("FLUX:", r.headers.get("content-type"), len(raw))
+              open("ai.png", "wb").write(raw)
           PY
       - uses: actions/upload-artifact@v4
         with:
