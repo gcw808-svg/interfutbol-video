@@ -1876,9 +1876,12 @@ async function shirtNum(env, name, club) {
   try {
     const t = (await fmSuggest(club)).find((x) => x.type === "team"); if (!t) return "";
     const txt = await (await fetch("https://www.fotmob.com/api/data/teams?ccode3=UZB&id=" + t.id, { headers: { "user-agent": "Mozilla/5.0 InterFutbolBot" } })).text();
-    const parts = pnorm(name).split(" ").filter((w) => w.length > 2); const sur = parts[parts.length - 1]; if (!sur) return "";
-    for (const m of txt.matchAll(/"name":"([^"]{3,60})","shirtNumber":(\d{1,2})[,}]/g)) { const n = pnorm(m[1]); if (n === pnorm(name) || (n.split(" ").includes(sur) && parts.every((w) => n.includes(w) || w === sur))) return m[2]; }
-    for (const m of txt.matchAll(/"name":"([^"]{3,60})","shirtNumber":(\d{1,2})[,}]/g)) if (pnorm(m[1]).split(" ").includes(sur)) return m[2];
+    // o'zbekcha va inglizcha yozuv farqi: Husanov = Khusanov, Abduqodir = Abdukodir, Sho'murodov = Shomurodov
+    const tr = (x) => pnorm(x).replace(/kh/g, "h").replace(/q/g, "k").replace(/dj/g, "j").replace(/yu/g, "u").replace(/ya/g, "a").replace(/(.)\1/g, "$1");
+    const parts = tr(name).split(" ").filter((w) => w.length > 2); const sur = parts[parts.length - 1]; if (!sur) return "";
+    const L = [...txt.matchAll(/"name":"([^"]{3,60})","shirtNumber":(\d{1,2})[,}]/g)].map((m) => [tr(m[1]), m[2]]);
+    const full = L.find(([n]) => n === parts.join(" ") || parts.every((w) => n.split(" ").includes(w))); if (full) return full[1];
+    const bySur = L.filter(([n]) => n.split(" ").includes(sur)); if (bySur.length === 1) return bySur[0][1];
   } catch (e) {}
   return "";
 }
