@@ -1656,7 +1656,7 @@ async function healthCheck(env) { const now = Date.now(), d = tashDate(now), h =
   const clubLogos = extra.home ? [] : (await Promise.all((ci.clubs || []).map(async (n) => (await logoUrl(env, n, idx)) || crest(n)))).filter(Boolean).slice(0, 4);
   if ((extra.home && extra.away) && (!homeLogo || !awayLogo)) { try { const ad = (await getAdmins(env))[0]; if (ad) await tg(env, "sendMessage", { chat_id: ad, text: "⚠️ Nazorat: natija kartochkasida klub logotipi topilmadi — " + [!homeLogo && ci.home, !awayLogo && ci.away].filter(Boolean).join(", ") + ". Claude logotipni qo'shib, /kartaqayta bilan kartochkani yangilaydi." }); } catch (e) {} } leagueLogo = leagueLogo || espnLgLogo(extra.compName || lgName) || (await leagueLogoUrl(env, lgName, idx)) || "";
   await mergeCemoji(env); if (ci.home && homeLogo) await emojiNeed(env, ci.home, homeLogo); if (ci.away && awayLogo) await emojiNeed(env, ci.away, awayLogo); await natTeamNeeds(env, post);
-  const face1 = (extra.kind || "res") === "news" ? await faceUrl(env, post) : ""; const chan1 = face1 ? withCredit(post, await faceCredit(env, face1)) : post;
+  const face1 = (extra.kind || "res") === "news" ? await faceUrl(env, post, null, true) : ""; const chan1 = face1 ? withCredit(post, await faceCredit(env, face1)) : post;
   // RASMDA MA'LUMOT BO'LSA MATNDA TAKRORLANMAYDI (Bahtiyor aka, 2026-11-23, 431-post): legionerlar, to'purarlar va Raqamlarda kartochkalari ma'lumotni o'zi ko'rsatadi —
   // kanalga faqat sarlavha va heshteglar chiqadi (karta to'liq matndan chiziladi; ma'lumot ajratilmasa yoki karta chizilmasa to'liq matn qoladi)
   const isNews1 = (extra.kind || "res") === "news";
@@ -1856,7 +1856,7 @@ async function squadByNumber(club, num) {
 // surat qo'yilmaydi (gerbli karta chiziladi) va adminga qaysi yil surati kerakligi yoziladi. Surat yili: y (izohdagi yil) yoki wt (Commons fayl nomidagi yil).
 const photoYear = (p) => +(p && p.y) || +((String((p && p.wt) || "").match(/(?<!\d)((?:19|20)\d\d)(?!\d)/) || [])[1] || 0);
 const eventYears = (post) => { const h = String(post || "").replace(/<[^>]+>/g, " ").split("\n").slice(0, 2).join(" "); if (/tavallud|tu[gğ]['ʻ‘’]?il|vafot|olamdan/i.test(h)) return null; const ys = [...h.matchAll(/(?<!\d)((?:19|20)\d\d)(?!\d)/g)].map((m) => +m[1]); const cy = new Date().getUTCFullYear(); if (!ys.length || ys.some((y) => y > cy - 2)) return null; return [Math.min(...ys), Math.max(...ys)]; };
-async function faceUrl(env, post, pick) {
+async function faceUrl(env, post, pick, fresh) {
   try {
     const F = await kvGet(env, "faces", {}); const k = faceFor(F, post); if (!k) return "";
     const ph = (F[k].ph || []).filter((p) => !p.low); let L = ph.length ? ph : F[k].ph || []; if (!L.length) return "";
@@ -1865,7 +1865,11 @@ async function faceUrl(env, post, pick) {
     // FORMA (2026-11-22, 417-post — Real Madrid haqidagi yangilikka terma jamoa formasidagi surat tushgan): suratda klub belgisi (cl) bo'lsa va post matnida shu klub tilga olinsa —
     // faqat o'sha formadagi suratlar olinadi; matnda yo'q klub formasidagi surat esa (boshqa surat bor bo'lsa) olinmaydi
     if (!pick) { const pt = " " + pnorm(String(post).replace(/<[^>]+>/g, " ")) + " "; const hit = L.filter((p) => p.cl && pt.includes(" " + pnorm(p.cl) + " ")); if (hit.length) L = hit; else { const free = L.filter((p) => !p.cl); if (free.length) L = free; } }
+    // BIR SURAT — BIR MARTA (Bahtiyor aka, 2026-11-29, 563-post: Nico Paz surati avval ham ishlatilgan — "kanal bir marta foydalangan rasmidan boshqa foydalanmasin"):
+    // yangi post uchun (fresh) kanalda hali chiqmagan surat olinadi; hammasi ishlatilgan bo'lsa surat qo'yilmaydi (kartochka). Qayta chizishda (/rasm) shu postning surati qoladi.
+    let U = null; if (fresh && !pick) { U = await kvGet(env, "faceUsed", null); if (!U) { U = {}; for (const P of Object.values(F)) for (const x of P.ph || []) if (x.src) U[x.f] = 1; } // birinchi marta: kanal postlaridan olingan suratlar — ishlatilgan L = L.filter((x) => !U[x.f]); if (!L.length) return ""; }
     const p = pick ? L[(pick - 1) % L.length] : L[Math.floor(Date.now() / 3600e3) % L.length];
+    if (U) { U[p.f] = Date.now(); const ks = Object.keys(U); if (ks.length > 3000) for (const k2 of ks.sort((a, b) => U[a] - U[b]).slice(0, ks.length - 3000)) delete U[k2]; await kvPut(env, "faceUsed", U); }
     // IKKI KISHILIK SURAT (2026-11-22, 414-post): "Lionel Messi va Cristiano Ronaldo" kabi juftlik kaliti — karta yotiq (1600x900) chiziladi, tik qirqilsa ikkalasi ham kesilib qoladi
     const u = phUrl(p); return / (va|and|&|—|–) /i.test(F[k].n || "") ? u + (u.includes("?") ? "&" : "?") + "wide=1" : u;
   } catch (e) { return ""; }
