@@ -1935,7 +1935,7 @@ async function aiScene(env, cj) {
   if (env.AI) {
     // 2026-11-29 (Bahtiyor aka: "AI orqali qilingani bilinib turibdi — haqiqiydek, originaldan rasmga olingandek bo'lsin"): avval FLUX.2 klein 4B (realistikroq, ~130 neyron), keyin FLUX.1 schnell
     const kfd = () => { const fd = new FormData(); fd.append("prompt", prompt.slice(0, 1990) + " (v" + (cj.__seed || Math.floor(Math.random() * 1e6)) + ")"); fd.append("width", "1024"); fd.append("height", "1280"); const rq = new Response(fd); return { multipart: { body: rq.body, contentType: rq.headers.get("content-type") } }; };
-    for (const [m, inp] of [["@cf/black-forest-labs/flux-2-klein-4b", null], ["@cf/black-forest-labs/flux-1-schnell", { prompt: prompt.slice(0, 1990) + " (v" + (cj.__seed || Math.floor(Math.random() * 1e6)) + ")", steps: 8 }]]) {
+    for (const [m, inp] of [["@cf/black-forest-labs/flux-2-klein-4b", null]]]) { // 2026-11-30: FLUX.1 schnell olib tashlandi — panel bo'yicha bir kunda 11 100 neyron yegan (klein ~130 neyron/rasm, schnell bir necha baravar qimmat)
       try { let r; try { r = await env.AI.run(m, inp || kfd()); } catch (e1) { if (!/timeout|3046|capacity/i.test(String(e1.message || e1))) throw e1; await new Promise((z) => setTimeout(z, 4000)); r = await env.AI.run(m, inp || kfd()); } const b64 = r && (r.image || (r.result && r.result.image)); if (b64) return { ok: true, model: m.split("/").pop(), note: tried.join(" | ").slice(0, 300), sur: cj.__sur, num: cj.__num, scene: cj.__sceneName, mime: "image/jpeg", b64 }; tried.push(m + ": bo'sh javob"); } catch (e) { tried.push(m + ": " + String(e.message || e).slice(0, 100)); }
     }
   }
