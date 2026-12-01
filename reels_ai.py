@@ -3,14 +3,15 @@
 import glob, json, os, re, sys, time, urllib.request
 
 KEY = os.environ["GEMINI_KEY"]
-MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+MODELS = [m for m in os.environ.get("MODELS", "gemini-3.8-flash gemini-3.6-flash").split()]
 BASE = "https://generativelanguage.googleapis.com"
 
 PROMPT = """Bu — "InterFutbol TV" YouTube kanalining o'zbek tilidagi videosining ovozi (diktor — kanal egasi).
 Vazifa: shu videodan YouTube Shorts va Instagram Reels uchun ENG QIZIQARLI 5 ta mustaqil bo'lakni tanla.
 
+DUR
 Talablar har bir bo'lakka:
-- uzunligi 25–58 soniya;
+- uzunligi 30–58 soniya (QAT'IY: 58 soniyadan oshmasin);
 - o'zi alohida tushunarli: boshida kontekst bor (kim haqida), oxiri tugallangan gap bilan tugaydi — gap o'rtasida kesilmaydi;
 - eng kuchli faktlar: hayratlanarli xarid, katta raqam, kutilmagan voqea, kulgili holat;
 - bo'laklar bir-birini takrorlamaydi va ustma-ust tushmaydi.
@@ -63,7 +64,7 @@ def ask(file, mime):
         gc["mediaResolution"] = "MEDIA_RESOLUTION_LOW"
     body = {"contents": [{"parts": [{"text": PROMPT}, {"file_data": fd}]}], "generationConfig": gc}
     for model in MODELS:
-        for attempt in range(3):
+        for attempt in range(6):
             try:
                 j, _ = http_json(f"{BASE}/v1beta/models/{model}:generateContent?key={KEY}", data=json.dumps(body).encode(),
                                  headers={"content-type": "application/json"}, method="POST", timeout=600)
@@ -76,7 +77,7 @@ def ask(file, mime):
                 print("bo'sh javob", model)
             except Exception as e:
                 print("gemini", model, attempt + 1, str(e)[:300])
-                time.sleep(5)
+                time.sleep(20 + attempt * 15)
     raise SystemExit("Gemini javob bermadi")
 
 
@@ -90,7 +91,14 @@ for path, out in jobs:
         f, mime = {"uri": path}, ""
     else:
         f, mime = upload(path, "audio/mp4"), "audio/mp4"
+    dur = os.environ.get("DUR", "")
+    global PROMPT
+    PROMPT = PROMPT.replace("DUR", f"Videoning umumiy uzunligi {dur} soniya — barcha vaqtlar 0 dan {dur} gacha bo'lishi SHART." if dur else "")
     d = ask(f, mime)
+    if dur:
+        bad = [c for c in d["clips"] if c["end"] > float(dur) or c["end"] - c["start"] > 62]
+        if bad:
+            print("OGOHLANTIRISH: vaqti noto'g'ri bo'laklar:", len(bad))
     json.dump(d, open(out, "w"), ensure_ascii=False, indent=1)
     print("TAYYOR", out, d.get("model"), len(d.get("transcript", [])), "gap,", len(d["clips"]), "bo'lak")
     for c in d["clips"]:
