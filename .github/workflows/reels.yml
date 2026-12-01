@@ -1,0 +1,32 @@
+name: reels
+# Uzun videomiz ovozidan Shorts/Reels uchun eng qiziqarli bo'laklarni tanlash (Gemini) — 2026-12-01.
+# reels/<nom>.m4a qo'shilsa ishlaydi, natija reels/<nom>.json bo'lib qaytadi.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["reels/*.m4a", "reels/yt.txt", "reels_ai.py", ".github/workflows/reels.yml"]
+concurrency:
+  group: reels
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: yt-dlp sinovi (bulutdan yuklab bo'ladimi)
+        continue-on-error: true
+        run: |
+          pip install -q -U yt-dlp
+          timeout 300 yt-dlp -f "b[height<=720][ext=mp4]/b" -o /tmp/v.mp4 "$(head -1 reels/yt.txt)" 2>&1 | tail -5; ls -la /tmp/v.mp4 || echo "YUKLANMADI"
+      - env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+        run: python3 reels_ai.py
+      - run: |
+          git config user.name "reels" && git config user.email "reels@users.noreply.github.com"
+          git add reels/*.json 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git commit -qm "reels: bo'laklar tanlandi" && (git push -q || (git pull -q --rebase && git push -q))
