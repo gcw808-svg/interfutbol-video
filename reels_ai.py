@@ -92,7 +92,6 @@ for path, out in jobs:
     else:
         f, mime = upload(path, "audio/mp4"), "audio/mp4"
     dur = os.environ.get("DUR", "")
-    global PROMPT
     PROMPT = PROMPT.replace("DUR", f"Videoning umumiy uzunligi {dur} soniya — barcha vaqtlar 0 dan {dur} gacha bo'lishi SHART." if dur else "")
     d = ask(f, mime)
     if dur:
