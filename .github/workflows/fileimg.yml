@@ -1,0 +1,32 @@
+name: fileimg
+# Ombordagi tayyor rasm faylini (tmpimg/...) kanal postiga qo'yadi; post matni o'zgarmaydi (/ub/repimg, x-keep) — 2026-12-07, 733-post
+on:
+  workflow_dispatch:
+    inputs:
+      post:
+        required: true
+      file:
+        required: true
+concurrency:
+  group: dk-session
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          POST: ${{ inputs.post }}
+          F: ${{ inputs.file }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, os, urllib.request
+          W = "https://inter-futbol-bot.gcw808.workers.dev"
+          key = hashlib.sha256(("ub-" + os.environ["BOT_TOKEN"]).encode()).hexdigest()[:40]
+          buf = open(os.environ["F"], "rb").read(); print("rasm:", len(buf), "bayt")
+          r = urllib.request.urlopen(urllib.request.Request(W + "/ub/repimg?id=" + os.environ["POST"], data=buf, headers={"x-key": key, "user-agent": "InterFutbolFileimg", "content-type": "image/jpeg", "x-keep": "1"}), timeout=90).read().decode()[:200]
+          print("javob:", r)
+          PY
