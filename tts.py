@@ -67,6 +67,8 @@ LEX0 = {
     "Declan Rice": "Deklanreys",
     "Capology": "Kapolojiy",       # inglizcha talaffuzda
     "Dominik": "Daminik",          # Dominik Szoboszlai
+    "Morgan": "Morgn",             # Morgan Rogers
+    "Aston Villa": "Astn Villa",
     "Rays": "Reys",                # Raysning → Reysning
     "Bukayo": "Bukayo'",           # Bukayo Saka: oxiri "o'", k yumshoq
     "Tottenham": "Tottenhem",      # Tottenhamda → Tottenhemda
