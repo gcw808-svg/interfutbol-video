@@ -202,6 +202,13 @@ def run(job):
     if not (job.get("only") or job.get("find")):
         say(chat, f"🎙 {voice}: Word qabul qilindi — {len(secs)} ta mavzu, {nchar} belgi. O'qiyapman; har mavzu alohida audio bo'lib keladi.")
     t0, sent, low = time.time(), 0, 0
+    def trim(w, sr, pad=0.03):
+        a = np.abs(w); f = max(1, int(0.01 * sr)); k = len(a) // f
+        if k < 3: return w
+        e = a[:k * f].reshape(k, f).mean(1); thr = max(e.max() * 0.04, 1e-4); idx = np.where(e > thr)[0]
+        if not len(idx): return w
+        return w[max(0, idx[0] * f - int(pad * sr)):min(len(w), (idx[-1] + 1) * f + int(pad * sr))]
+    whole = []
     for si, (title, paras) in enumerate(secs, 1):
         if job.get("only") and si != int(job["only"]):
             continue
@@ -226,9 +233,12 @@ def run(job):
                     if sc >= 0.92:
                         break
                 low += bs < 0.8
-                audio += [best, np.zeros(int(0.12 * sr), dtype=np.float32)]  # gaplar orasi asl o'qishdagidek qisqa (o'lchov: 0.26 s)
-            audio.append(np.zeros(int(0.5 * sr), dtype=np.float32))  # abzatslar orasida uzunroq pauza
+                # 2026-12-19 (Bahtiyor aka: "orasidagi katta intervallar bo'lmasin"): har bo'lak boshi va oxiridagi model qo'shgan jimlik kesiladi,
+                # keyin bir xil, tabiiy pauza qo'yiladi — gaplar orasi 0.25 s (asl o'qishdagi o'lchov 0.26 s), abzatslar orasi 0.4 s
+                audio += [trim(best, sr), np.zeros(int(0.25 * sr), dtype=np.float32)]
+            audio.append(np.zeros(int(0.15 * sr), dtype=np.float32))
         full = np.concatenate(audio)
+        whole += [full, np.zeros(int(0.35 * sr), dtype=np.float32)]
         sf.write("o.wav", full, sr)
         sh("ffmpeg -loglevel error -y -i o.wav -af loudnorm=I=-16:TP=-1.5 -ac 1 -ar 44100 -b:a 160k o.mp3")
         ttl = title or os.path.splitext(name)[0]
@@ -238,6 +248,14 @@ def run(job):
         okr = '"ok":true' in r
         sent += okr
         print(f"mavzu {si}/{len(secs)}: {len(full) / sr:.0f} soniya, yuborildi {okr} ({time.time() - t0:.0f}s)", flush=True)
+    if whole and len(secs) > 1 and not (job.get("only") or job.get("find")):
+        # TO'LIQ AUDIO (2026-12-19): mavzular alohida kelgandan keyin butun matn bitta fayl bo'lib ham yuboriladi
+        sf.write("all.wav", np.concatenate(whole), 24000)
+        sh("ffmpeg -loglevel error -y -i all.wav -af loudnorm=I=-16:TP=-1.5 -ac 1 -ar 44100 -b:a 128k all.mp3")
+        ttl = (secs[0][0] or os.path.splitext(name)[0])
+        fn = ("namuna_" if int(chat) < 0 else "") + "00_TOLIQ_" + re.sub(r"[^\w\- ]+", "", ttl)[:50].strip().replace(" ", "_") + ".mp3"
+        r = post("/dkx/send?k=" + K + "&to=" + str(chat) + (f"&reply={job['m']}" if job.get("m") else "") + "&name=" + urllib.parse.quote(fn) + "&cap=" + urllib.parse.quote(f"🎙 {voice} · TO'LIQ MATN · model {mname}"), open("all.mp3", "rb").read())
+        print("to'liq audio yuborildi:", '"ok":true' in r, flush=True)
     if not (job.get("only") or job.get("find")):
         say(chat, f"✅ Tayyor: {sent}/{len(secs)} ta audio, {int((time.time() - t0) / 60)} daqiqada." + (f" Tekshiruvdan past o'tgan bo'laklar: {low} ta — o'sha joylarni eshitib ko'ring." if low else ""))
 
