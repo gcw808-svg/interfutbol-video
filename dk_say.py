@@ -56,9 +56,22 @@ def score(fw, wav, sr, text):
     sf.write("chk.wav", wav, sr)
     raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "chk.wav", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"], capture_output=True, check=True).stdout
     segs, _ = fw.transcribe(np.frombuffer(raw, dtype=np.float32), language="uz", beam_size=2, temperature=0.0, condition_on_previous_text=False)
-    h = A.nkey(" ".join(x.text for x in segs)).replace(" ", "")
-    e = A.nkey(text).replace(" ", "")
-    return difflib.SequenceMatcher(None, e, h).ratio() if e else 0.0
+    hw = A.nkey(" ".join(x.text for x in segs)).split()
+    ew = A.nkey(text).split()
+    h, e = "".join(hw), "".join(ew)
+    if not e:
+        return 0.0
+    r = difflib.SequenceMatcher(None, e, h).ratio()
+    # TAKROR VA ORTIQCHA NUTQ (Bahtiyor aka, 2026-12-19: "futbofutbolchisini", "Manchester City" ikki marta o'qilgan, chalkashib ketgan joy):
+    # matnda yo'q takror (so'z, so'z juftligi, so'z boshi duduqlanishi) yoki matndan sezilarli uzun nutq bo'lsa — baho tushadi va bo'lak qayta o'qiladi
+    def reps(w):
+        c = sum(1 for i in range(1, len(w)) if w[i] == w[i - 1] or (len(w[i - 1]) >= 3 and w[i] != w[i - 1] and w[i].startswith(w[i - 1])))
+        c += sum(1 for i in range(3, len(w)) if w[i - 1:i + 1] == w[i - 3:i - 1])
+        c += sum(1 for x in w if re.match(r"([a-z]{3,})\1", x))
+        return c
+    extra = max(0, reps(hw) - reps(ew))
+    over = max(0.0, len(h) / len(e) - 1.10)
+    return max(0.0, r - 0.08 * extra - over)
 
 
 def _say(k, job):
@@ -95,7 +108,7 @@ def _say(k, job):
     print("lug'at:", len(lex), "ta so'z", flush=True)
     NFE = int(os.environ.get("NFE") or 32)  # videokartasiz: uzun matnda qadamlar kamaytiriladi (tezlik uchun)
     fw, scores = load_asr(), []
-    TRIES = 3 if sum(len(x) for x in TEXTS) <= 700 else 2
+    TRIES = 4 if sum(len(x) for x in TEXTS) <= 700 else 3  # 2026-12-19: uzun matnda ham takror yoki chalkash bo'lak qayta o'qilsin
     audio, sr = [], 24000
     gap = np.zeros(int(0.12 * 24000), dtype=np.float32)  # gaplar orasi: asl o'qishda 0.26 s (o'lchangan, 2026-11-20) — model o'zi qo'shadigan sukunat ustiga ozgina
     t0 = time.time()

@@ -165,7 +165,21 @@ def run(job):
         import librosa
         y = librosa.resample(wav, orig_sr=sr, target_sr=16000) if sr != 16000 else wav
         h = asr({"raw": y, "sampling_rate": 16000}, generate_kwargs={"language": "uz", "task": "transcribe"})["text"]
-        return difflib.SequenceMatcher(None, nk(text), nk(h)).ratio()
+        e, hh = nk(text), nk(h)
+        if not e:
+            return 0.0
+        r = difflib.SequenceMatcher(None, e, hh).ratio()
+        # TAKROR VA ORTIQCHA NUTQ (2026-12-19: "futbofutbolchisini", "Manchester City" ikki marta, chalkash joy) — baho tushadi, bo'lak qayta o'qiladi
+        def ws(t):
+            t = "".join(CYR.get(ch, ch) for ch in t.lower())
+            return re.sub(r"[^a-z0-9 ]+", " ", re.sub(r"[‘’ʻʼ`']", "", t)).split()
+        def reps(w):
+            c = sum(1 for i in range(1, len(w)) if w[i] == w[i - 1] or (len(w[i - 1]) >= 3 and w[i] != w[i - 1] and w[i].startswith(w[i - 1])))
+            c += sum(1 for i in range(3, len(w)) if w[i - 1:i + 1] == w[i - 3:i - 1])
+            c += sum(1 for x in w if re.match(r"([a-z]{3,})\1", x))
+            return c
+        extra = max(0, reps(ws(h)) - reps(ws(text)))
+        return max(0.0, r - 0.08 * extra - max(0.0, len(hh) / len(e) - 1.10))
     if not (job.get("only") or job.get("find")):
         say(chat, f"🎙 {voice}: Word qabul qilindi — {len(secs)} ta mavzu, {nchar} belgi. O'qiyapman; har mavzu alohida audio bo'lib keladi.")
     t0, sent, low = time.time(), 0, 0
@@ -178,7 +192,7 @@ def run(job):
         for p in paras:
             for c in T.chunks(T.clean(T.apply_lex(T.cyr2lat(p), lex))):
                 short = len(c) < 45
-                plan = [(0.8, 1000), (0.65, 1077), (0.95, 1154)] if short else [(0.95, 1000), (0.95, 1077), (0.9, 1154)]
+                plan = [(0.8, 1000), (0.65, 1077), (0.95, 1154)] if short else [(0.95, 1000), (0.95, 1077), (0.9, 1154), (0.95, 1231)]
                 best, bs = None, -1.0
                 for spd, seed in (plan if asr else plan[:1]):
                     wav, sr, _ = m.infer(ref_file="ref.wav", ref_text=reft or T.REFS["oddiy"], gen_text=c if re.search(r"[.!?…]$", c) else c + ".", nfe_step=32, remove_silence=False, speed=spd, seed=seed)

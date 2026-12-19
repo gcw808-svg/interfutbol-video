@@ -73,7 +73,7 @@ LEX0 = {
     "Yuri": "Yurii",               # Youri Tielemans — urg'u oxirgi "i"da
     "Arabiston": "Arabiiston",     # "bis" dagi "i" yutilmasin
     "Ishonasizmi": "Ishonasiizmi", # "siz" dagi "i" yutilmasin
-    "Misr": "Miisr",               # misrlik — "i" yutilmasin, urg'u bilan
+    "Misr": "miisr",               # misrlik — "i" yutilmasin, urg'u bilan
     "Rays": "Reys",                # Raysning → Reysning
     "Bukayo": "Bukayo'",           # Bukayo Saka: oxiri "o'", k yumshoq
     "Tottenham": "Tottenhem",      # Tottenhamda → Tottenhemda
