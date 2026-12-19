@@ -61,6 +61,12 @@ def cyr2lat(t):
 LEX0 = {
     "top-": "to'p-",              # top-klublar → to'p-klublar (2026-11-20)
     "motivatsiya": "mativatsiya",  # motivatsiya → mativatsiya (2026-11-20)
+    # futbolchi va klub nomlari (Bahtiyor aka, 2026-12-19, run6 namunasi bo'yicha)
+    "Deklan Rays": "Deklan Reys",  # Declan Rice
+    "Declan Rice": "Deklan Reys",
+    "Rays": "Reys",                # Raysning → Reysning
+    "Bukayo": "Bukayo'",           # Bukayo Saka: oxiri "o'", k yumshoq
+    "Tottenham": "Tottenhem",      # Tottenhamda → Tottenhemda
 }
 
 def apply_lex(t, lex):
