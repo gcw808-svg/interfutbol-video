@@ -84,6 +84,8 @@ LEX0 = {
     "assotsiatsiya": "assosatsiya", # "ассосация" talaffuzi
     "De Paul": "De-Paul",          # Rodrigo De Paul — pauzasiz, lekin qo'shilib ham ketmasin
     "biznes": "bizznes",           # "binis" bo'lib qolmasin
+    "Mane esa": "Mane eesa",       # Sadio Mane — "esa"dagi "e" yutilmasin ("эса")
+    "senegal": "sinegal",          # senegallik → sinegallik
     "Misr": "miisr",               # misrlik — "i" yutilmasin, urg'u bilan
     "Rays": "Reys",                # Raysning → Reysning
     "Bukayo": "Bukayo'",           # Bukayo Saka: oxiri "o'", k yumshoq

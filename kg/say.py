@@ -71,6 +71,25 @@ def sections(path):
             print(f"Word: oddiy xatboshilarda matn yo'q ({len(lines)} qator) — butun hujjatdan olindi ({len(allp)} qator)", flush=True)
             if usable(allp) > usable(lines):
                 lines = allp
+    # 2026-12-19 (Bahtiyor aka, "15 gigant klub" Word fayli): diktor matnidan keyin montaj ko'rsatmalari, oblojka va h.k. bor edi va ular ham o'qildi;
+    # ssenariy oxiri keyingi matnga yopishib qolgan ("ko'rishguncha!YouTube ..."), boshida "Mavzu: SARLAVHA" birinchi gapga yopishgan.
+    # Endi: yopishgan gaplar ajratiladi, "Mavzu:" sarlavhasi o'qilmaydi, ssenariydan tashqari bo'lim boshlangan joyda o'qish TO'XTAYDI.
+    STOP = re.compile(r"(oblojka|thumbnail|montaj\s*prompt|work\s+uchun|loyiha\s+mavzusi|manba\s+materiallari|vizual\s+konsepsiya|yakuniy\s+nazorat|post-production|montajchi|✅)", re.I)
+    sp = []
+    for t, stn in lines:
+        t = re.sub(r"([.!?…])(?=[A-ZА-ЯЎҚҒҲ])", r"\1\n", t or "")
+        m = re.match(r"\s*(?i:mavzu)\s*:\s*((?:[A-ZА-ЯЎҚҒҲ0-9‘’ʻʼ'`\-]+\s+){2,}?)(?=[A-ZА-ЯЎҚҒҲ][a-zа-яўқғҳ‘’ʻʼ'`])", t)
+        if m and m.group(1).strip().upper() == m.group(1).strip():
+            sp.append((m.group(1).strip(), "Heading 1")); t = t[m.end():]
+        elif re.match(r"\s*mavzu\s*:", t, re.I):
+            sp.append((re.sub(r"(?i)^\s*mavzu\s*:\s*", "", t).strip(), "Heading 1")); continue
+        sp += [(x, stn) for x in t.split("\n")]
+    lines = []
+    for t, stn in sp:
+        if STOP.search(t or ""):
+            print("ssenariy shu yerda tugadi deb olindi (keyingi qismlar o'qilmaydi)", flush=True)
+            break
+        lines.append((t, stn))
     out, cur = [], ["", []]
     for t, stn in lines:
         t = re.sub(r"[\(\[\{][^\)\]\}]*o['‘’ʻʼ`]?qima[^\)\]\}]*[\)\]\}]", " ", t or "", flags=re.I)
