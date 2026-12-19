@@ -86,6 +86,8 @@ LEX0 = {
     "biznes": "bizznes",           # "binis" bo'lib qolmasin
     "Mane esa": "Mane eesa",       # Sadio Mane — "esa"dagi "e" yutilmasin ("эса")
     "senegal": "sinegal",          # senegallik → sinegallik
+    "Parij": "Parizh",             # ruscha "Париж" — "ж" bilan (2-variant)
+    "PSJ": "Peeszhe",              # harflarga alohida urg'usiz
     "Misr": "miisr",               # misrlik — "i" yutilmasin, urg'u bilan
     "Rays": "Reys",                # Raysning → Reysning
     "Bukayo": "Bukayo'",           # Bukayo Saka: oxiri "o'", k yumshoq
