@@ -77,6 +77,8 @@ LEX0 = {
     "Nikolo Barella": "Nikolobarella",  # qo'shib, pauzasiz
     "milanlik": "miilanlik",       # milanliklarning — urg'u "i"da
     "libos": "liibos",             # libosida — "i" yutilmasin
+    "Kimmix": "Kiimmiix",          # Joshua Kimmich — ikkala "i"ga urg'u
+    "Kimmich": "Kiimmiix",
     "Misr": "miisr",               # misrlik — "i" yutilmasin, urg'u bilan
     "Rays": "Reys",                # Raysning → Reysning
     "Bukayo": "Bukayo'",           # Bukayo Saka: oxiri "o'", k yumshoq
