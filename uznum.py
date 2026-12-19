@@ -5,7 +5,7 @@ def card(n):
     n=int(n)
     if n<10: return ONES[n]
     if n<100: return (TENS[n//10]+(" "+ONES[n%10] if n%10 else ""))
-    if n<1000: return ((ONES[n//100]+" " if n//100>1 else "bir ")+"yuz"+(" "+card(n%100) if n%100 else ""))
+    if n<1000: return ((ONES[n//100]+" " if n//100>1 else "")+"yuz"+(" "+card(n%100) if n%100 else ""))
     if n<1_000_000: return (card(n//1000)+" ming"+(" "+card(n%1000) if n%1000 else ""))
     return card(n//1_000_000)+" million"+(" "+card(n%1_000_000) if n%1_000_000 else "")
 def ordw(n):

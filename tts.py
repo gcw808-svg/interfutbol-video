@@ -31,7 +31,7 @@ def clean(t):
     t = re.sub(r"\b[A-Z']{4,}\b", lambda m: m.group(0).capitalize(), t)  # KATTA HARFLI so'zlar
     t = norm(t)
     # "Ya'ni" (Bahtiyor aka, 2026-11-20): tutuq belgisi aniq eshitilishi va so'zdan keyin qisqa pauza bo'lishi kerak — keyiniga vergul qo'yiladi ("Ya'ni, Rafinya ...")
-    t = re.sub(r"(?i)(?<![\w'])(ya'ni)(?![\w'])(?!\s*[,.:;!?—-])", r"\1,", t)
+    t = re.sub(r"(?i)(?<![\w'])(ya'ni)(?![\w'])\s*[,]?", r"\1i, ", t)  # 2026-12-19: urg'u oxirgi "i"da — "ya'nii"
     t = re.sub(r"[«»“”\"]", "", t)
     return re.sub(r"\s+", " ", t).strip()
 
@@ -62,8 +62,11 @@ LEX0 = {
     "top-": "to'p-",              # top-klublar → to'p-klublar (2026-11-20)
     "motivatsiya": "mativatsiya",  # motivatsiya → mativatsiya (2026-11-20)
     # futbolchi va klub nomlari (Bahtiyor aka, 2026-12-19, run6 namunasi bo'yicha)
-    "Deklan Rays": "Deklan Reys",  # Declan Rice
-    "Declan Rice": "Deklan Reys",
+    "Deklan Rays": "Deklanreys",   # Declan Rice — qo'shib, orada pauzasiz o'qiladi
+    "DeklanRays": "Deklanreys",
+    "Declan Rice": "Deklanreys",
+    "Capology": "Kapolojiy",       # inglizcha talaffuzda
+    "Dominik": "Daminik",          # Dominik Szoboszlai
     "Rays": "Reys",                # Raysning → Reysning
     "Bukayo": "Bukayo'",           # Bukayo Saka: oxiri "o'", k yumshoq
     "Tottenham": "Tottenhem",      # Tottenhamda → Tottenhemda
