@@ -80,6 +80,10 @@ LEX0 = {
     "Kimmix": "Kiimmiix",          # Joshua Kimmich — ikkala "i"ga urg'u
     "Kimmich": "Kiimmiix",
     "Foden": "Fodeen",             # Phil Foden — "e" yutilmasin
+    "MLS": "Emeles",               # harfma-harf, orasida pauzasiz
+    "assotsiatsiya": "assosatsiya", # "ассосация" talaffuzi
+    "De Paul": "De-Paul",          # Rodrigo De Paul — pauzasiz, lekin qo'shilib ham ketmasin
+    "biznes": "bizznes",           # "binis" bo'lib qolmasin
     "Misr": "miisr",               # misrlik — "i" yutilmasin, urg'u bilan
     "Rays": "Reys",                # Raysning → Reysning
     "Bukayo": "Bukayo'",           # Bukayo Saka: oxiri "o'", k yumshoq
