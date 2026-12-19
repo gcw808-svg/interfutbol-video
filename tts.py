@@ -79,11 +79,26 @@ LEX0 = {
     "libos": "liibos",             # libosida — "i" yutilmasin
     "Kimmix": "Kiimmiix",          # Joshua Kimmich — ikkala "i"ga urg'u
     "Kimmich": "Kiimmiix",
+    "Foden": "Fodeen",             # Phil Foden — "e" yutilmasin
     "Misr": "miisr",               # misrlik — "i" yutilmasin, urg'u bilan
     "Rays": "Reys",                # Raysning → Reysning
     "Bukayo": "Bukayo'",           # Bukayo Saka: oxiri "o'", k yumshoq
     "Tottenham": "Tottenhem",      # Tottenhamda → Tottenhemda
 }
+
+def long_gaps(wav, sr, lim=0.7):
+    # 2026-12-19 ("qiyin emas" orasida juda katta pauza): gap ichidagi 0.7 soniyadan uzun jimlik soni (boshi va oxiri hisobga olinmaydi)
+    import numpy as _np
+    w = _np.abs(_np.asarray(wav, dtype=_np.float32)); f = max(1, int(0.02 * sr)); n = len(w) // f
+    if n < 5: return 0
+    e = w[:n * f].reshape(n, f).mean(1); thr = max(e.max() * 0.04, 1e-4); loud = _np.where(e > thr)[0]
+    if len(loud) < 2: return 0
+    q = e[loud[0]:loud[-1] + 1] <= thr; c = run = 0
+    for x in q:
+        if x: run += 1
+        else:
+            c += run * 0.02 > lim; run = 0
+    return int(c)
 
 def apply_lex(t, lex):
     # talaffuz lug'ati: "Napoli = Napli" -> Napolining -> Naplining (qo'shimchalar saqlanadi)

@@ -179,7 +179,7 @@ def run(job):
             c += sum(1 for x in w if re.match(r"([a-z]{3,})\1", x))
             return c
         extra = max(0, reps(ws(h)) - reps(ws(text)))
-        return max(0.0, r - 0.08 * extra - max(0.0, len(hh) / len(e) - 1.10))
+        return max(0.0, r - 0.08 * extra - max(0.0, len(hh) / len(e) - 1.10) - 0.06 * T.long_gaps(wav, sr))
     if not (job.get("only") or job.get("find")):
         say(chat, f"🎙 {voice}: Word qabul qilindi — {len(secs)} ta mavzu, {nchar} belgi. O'qiyapman; har mavzu alohida audio bo'lib keladi.")
     t0, sent, low = time.time(), 0, 0

@@ -71,7 +71,7 @@ def score(fw, wav, sr, text):
         return c
     extra = max(0, reps(hw) - reps(ew))
     over = max(0.0, len(h) / len(e) - 1.10)
-    return max(0.0, r - 0.08 * extra - over)
+    return max(0.0, r - 0.08 * extra - over - 0.06 * T.long_gaps(wav, sr))
 
 
 def _say(k, job):
