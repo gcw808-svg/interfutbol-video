@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-21",
+ "checked": "2026-12-28",
  "models": {
   "Boogu/Boogu-Image-0.1-Edit": {
    "created": "2026-06-16",
@@ -8,8 +8,8 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": false,
-   "likes": 190,
-   "seen": "2026-12-21",
+   "likes": 189,
+   "seen": "2026-12-28",
    "sha": "0cce2581de53bfdb5d67aa438e39c3d6e7556808",
    "status": "yangi",
    "task": "image-to-image"
@@ -21,8 +21,8 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": false,
-   "likes": 358,
-   "seen": "2026-12-21",
+   "likes": 359,
+   "seen": "2026-12-28",
    "sha": "0aea9d520c801c9f4b691cc92f736a7a8628e6a2",
    "status": "yangi",
    "task": "image-to-image"
@@ -35,7 +35,7 @@
    "lic": "apache-2.0",
    "lic_file": false,
    "likes": 299,
-   "seen": "2026-12-21",
+   "seen": "2026-12-28",
    "sha": "3bc3f2a12722fd9883eb6357500de191d56baaf5",
    "status": "yangi",
    "task": "image-to-image"
@@ -47,8 +47,8 @@
    "lib": "diffusers",
    "lic": "mit",
    "lic_file": false,
-   "likes": 1005,
-   "seen": "2026-12-21",
+   "likes": 1006,
+   "seen": "2026-12-28",
    "sha": "8ccbbfb270ccdae26d6bb0081df67dc81e4033bf",
    "status": "yangi",
    "task": "text-to-image"
@@ -60,8 +60,8 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": false,
-   "likes": 896,
-   "seen": "2026-12-21",
+   "likes": 895,
+   "seen": "2026-12-28",
    "sha": "57b32dfee076092ad2930c71fd6d439c2c3b1820",
    "status": "yangi",
    "task": "text-to-image"
@@ -74,7 +74,7 @@
    "lic": "apache-2.0",
    "lic_file": false,
    "likes": 179,
-   "seen": "2026-12-21",
+   "seen": "2026-12-28",
    "sha": "7cbe3320352691cfa8c094811ebab32d3c5673ad",
    "status": "yangi",
    "task": "image-to-image"
@@ -86,8 +86,8 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": false,
-   "likes": 865,
-   "seen": "2026-12-21",
+   "likes": 863,
+   "seen": "2026-12-28",
    "sha": "59e638b67119d3b8e74c3f4905c6572deb4dbfbc",
    "status": "yangi",
    "task": "text-to-image"
@@ -112,8 +112,8 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": true,
-   "likes": 709,
-   "seen": "2026-12-21",
+   "likes": 718,
+   "seen": "2026-12-28",
    "sha": "85975793d8b3d432f1b6e27f352abaa4c2a4c0d3",
    "status": "yangi",
    "task": "text-to-image"
@@ -126,7 +126,7 @@
    "lic": "apache-2.0",
    "lic_file": true,
    "likes": 2709,
-   "seen": "2026-12-21",
+   "seen": "2026-12-28",
    "sha": "75e0b4be04f60ec59a75f475837eced720f823b6",
    "status": "yangi",
    "task": "text-to-image"
@@ -138,8 +138,8 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": false,
-   "likes": 979,
-   "seen": "2026-12-21",
+   "likes": 980,
+   "seen": "2026-12-28",
    "sha": "25468b98e3276ca6700de15c6628e51b7de54a26",
    "status": "yangi",
    "task": "text-to-image"
@@ -151,8 +151,8 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": false,
-   "likes": 2583,
-   "seen": "2026-12-21",
+   "likes": 2584,
+   "seen": "2026-12-28",
    "sha": "ac7f9318f633fc4b5778c59367c8128225f1e3de",
    "status": "yangi",
    "task": "image-to-image"
@@ -164,8 +164,8 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": false,
-   "likes": 1274,
-   "seen": "2026-12-21",
+   "likes": 1272,
+   "seen": "2026-12-28",
    "sha": "d3968ef930e841f4c73640fb8afa3b306a78167e",
    "status": "yangi",
    "task": "image-to-image"
@@ -177,8 +177,8 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": false,
-   "likes": 1614,
-   "seen": "2026-12-21",
+   "likes": 1627,
+   "seen": "2026-12-28",
    "sha": "6f3ccc0b56e431dc6a0c2b2039706d7d26f22cb9",
    "status": "yangi",
    "task": "image-to-image"
@@ -190,8 +190,8 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": false,
-   "likes": 1300,
-   "seen": "2026-12-21",
+   "likes": 1296,
+   "seen": "2026-12-28",
    "sha": "04cc4abb7c5069926f75c9bfde9ef43d49423021",
    "status": "yangi",
    "task": "text-to-image"
@@ -203,9 +203,9 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": false,
-   "likes": 5435,
+   "likes": 5455,
    "mirror": "BaxtiyorAxrarov/inter-gen-z-image-turbo @ f332072a (2026-11-19)",
-   "seen": "2026-12-21",
+   "seen": "2026-12-28",
    "sha": "f332072aa78be7aecdf3ee76d5c247082da564a6",
    "status": "saqlangan",
    "task": "text-to-image"
@@ -217,8 +217,8 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": true,
-   "likes": 618,
-   "seen": "2026-12-21",
+   "likes": 612,
+   "seen": "2026-12-28",
    "sha": "5346b31d68c9c23758ba56ef8be5e9dc174c7f99",
    "status": "yangi",
    "task": "text-to-image"
@@ -230,9 +230,9 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": true,
-   "likes": 1206,
+   "likes": 1219,
    "mirror": "BaxtiyorAxrarov/inter-gen-flux.2-klein-4b @ e7b7dc27 (2026-11-19)",
-   "seen": "2026-12-21",
+   "seen": "2026-12-28",
    "sha": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
    "status": "saqlangan",
    "task": "image-to-image"
@@ -244,8 +244,8 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": true,
-   "likes": 214,
-   "seen": "2026-12-21",
+   "likes": 219,
+   "seen": "2026-12-28",
    "sha": "a3b4f4849157f664bdbc776fd7453c2783562f4d",
    "status": "yangi",
    "task": "image-to-image"
@@ -257,11 +257,24 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": false,
-   "likes": 194,
-   "seen": "2026-12-21",
+   "likes": 197,
+   "seen": "2026-12-28",
    "sha": "a3efc24f613ef42d9428af62fdbd6f5fd8856c4a",
    "status": "yangi",
    "task": "image-to-image"
+  },
+  "dalle-mini/dalle-mini": {
+   "created": "2022-03-02",
+   "first": "2026-12-28",
+   "gb": 1.8,
+   "lib": "transformers",
+   "lic": "apache-2.0",
+   "lic_file": false,
+   "likes": 419,
+   "seen": "2026-12-28",
+   "sha": "b379105618f722c8b215efb98c6b0b58e2cf9ea2",
+   "status": "yangi",
+   "task": "text-to-image"
   },
   "fal/AuraFlow": {
    "created": "2024-07-11",
@@ -271,7 +284,7 @@
    "lic": "apache-2.0",
    "lic_file": true,
    "likes": 656,
-   "seen": "2026-12-21",
+   "seen": "2026-12-28",
    "sha": "f16d500f22e8689f10581936c6a453d7c6fe646a",
    "status": "yangi",
    "task": "text-to-image"
@@ -283,8 +296,8 @@
    "lib": "transformers",
    "lic": "apache-2.0",
    "lic_file": true,
-   "likes": 350,
-   "seen": "2026-12-21",
+   "likes": 347,
+   "seen": "2026-12-28",
    "sha": "ff452185a7c8b51206dd62c21c292e7baad5c3a3",
    "status": "yangi",
    "task": "image-to-image"
@@ -297,7 +310,7 @@
    "lic": "apache-2.0",
    "lic_file": false,
    "likes": 153,
-   "seen": "2026-12-21",
+   "seen": "2026-12-28",
    "sha": "b56146615d758bcdfa0af3083b567c459ac8cde5",
    "status": "yangi",
    "task": "image-to-image"
@@ -309,8 +322,8 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": false,
-   "likes": 1469,
-   "seen": "2026-12-21",
+   "likes": 1470,
+   "seen": "2026-12-28",
    "sha": "018e402774aeeddd60609b4ecdb7e298259dc729",
    "status": "yangi",
    "task": "text-to-image"
@@ -322,8 +335,8 @@
    "lib": "custom",
    "lic": "mit",
    "lic_file": true,
-   "likes": 529,
-   "seen": "2026-12-21",
+   "likes": 541,
+   "seen": "2026-12-28",
    "sha": "0d203f806e99f4979d26ea3d19f60a7bd4f2292b",
    "status": "yangi",
    "task": "text-to-image"
@@ -335,8 +348,8 @@
    "lib": "diffusers",
    "lic": "mit",
    "lic_file": false,
-   "likes": 1479,
-   "seen": "2026-12-21",
+   "likes": 1496,
+   "seen": "2026-12-28",
    "sha": "8282a763d733ca85c05ec239f0b8056b8248c0bd",
    "status": "yangi",
    "task": "image-to-image"
@@ -348,8 +361,8 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": false,
-   "likes": 483,
-   "seen": "2026-12-07",
+   "likes": 494,
+   "seen": "2026-12-28",
    "sha": "0e0c60ece1e82b17cb7f77342d765ba5024c40c0",
    "status": "yangi",
    "task": "text-to-image"
@@ -362,7 +375,7 @@
    "lic": "apache-2.0",
    "lic_file": false,
    "likes": 187,
-   "seen": "2026-12-21",
+   "seen": "2026-12-28",
    "sha": "7b54ef423aa7854be7861600024be5c56ab7875a",
    "status": "yangi",
    "task": "image-to-image"
@@ -374,8 +387,8 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": false,
-   "likes": 677,
-   "seen": "2026-12-21",
+   "likes": 676,
+   "seen": "2026-12-28",
    "sha": "fb984a0999ba79021827357f178f82062bc7a436",
    "status": "yangi",
    "task": "text-to-image"
@@ -387,8 +400,8 @@
    "lib": "diffusers",
    "lic": "apache-2.0",
    "lic_file": false,
-   "likes": 843,
-   "seen": "2026-12-21",
+   "likes": 844,
+   "seen": "2026-12-28",
    "sha": "60987f37e94cd59c36b1cba832b9f97b57395a10",
    "status": "yangi",
    "task": "text-to-image"
@@ -413,8 +426,8 @@
    "lib": "",
    "lic": "mit",
    "lic_file": false,
-   "likes": 1437,
-   "seen": "2026-12-21",
+   "likes": 1436,
+   "seen": "2026-12-28",
    "sha": "629b3ad3030ce36e15e70c5db7d91df0d60c627f",
    "status": "yangi",
    "task": "text-to-image"
@@ -426,8 +439,8 @@
    "lib": "transformers",
    "lic": "apache-2.0",
    "lic_file": true,
-   "likes": 337,
-   "seen": "2026-12-21",
+   "likes": 336,
+   "seen": "2026-12-28",
    "sha": "752c0bc28a43f56249f588432a5964f1878c01ff",
    "status": "yangi",
    "task": "image-to-image"
@@ -440,7 +453,7 @@
    "lic": "mit",
    "lic_file": false,
    "likes": 1180,
-   "seen": "2026-12-21",
+   "seen": "2026-12-28",
    "sha": "31519b5cb02a7fd89b906d88731cd4d6a7bbf88d",
    "status": "yangi",
    "task": "image-to-image"
@@ -466,7 +479,7 @@
    "lic": "apache-2.0",
    "lic_file": false,
    "likes": 1885,
-   "seen": "2026-12-21",
+   "seen": "2026-12-28",
    "sha": "801a4a3fa3d4c936f4feea95b98607bc6726f80c",
    "status": "yangi",
    "task": "text-to-image"
@@ -478,8 +491,8 @@
    "lib": "diffusers",
    "lic": "mit",
    "lic_file": false,
-   "likes": 1104,
-   "seen": "2026-12-21",
+   "likes": 1100,
+   "seen": "2026-12-28",
    "sha": "2c433cc0cbc293bde2ac8ca9624f279b5d23fcf4",
    "status": "yangi",
    "task": "text-to-image"
@@ -488,233 +501,233 @@
  "rejected": {
   "ByteDance/InfiniteYou": {
    "lic": "cc-by-nc-4.0",
-   "likes": 638,
-   "seen": "2026-12-21"
+   "likes": 637,
+   "seen": "2026-12-28"
   },
   "ByteDance/SDXL-Lightning": {
    "lic": "openrail++",
-   "likes": 2223,
-   "seen": "2026-12-21"
+   "likes": 2227,
+   "seen": "2026-12-28"
   },
   "Comfy-Org/Flux-1-Dev": {
    "lic": "other",
-   "likes": 718,
-   "seen": "2026-12-21"
+   "likes": 722,
+   "seen": "2026-12-28"
   },
   "Comfy-Org/Krea-2": {
    "lic": "other",
-   "likes": 969,
-   "seen": "2026-12-21"
+   "likes": 996,
+   "seen": "2026-12-28"
   },
   "Comfy-Org/MiniMax-H3-Image": {
    "lic": "other",
-   "likes": 597,
-   "seen": "2026-12-21"
+   "likes": 602,
+   "seen": "2026-12-28"
   },
   "Comfy-Org/Qwen-Image-2.1": {
    "lic": "other",
-   "likes": 1405,
-   "seen": "2026-12-21"
+   "likes": 1426,
+   "seen": "2026-12-28"
   },
   "CompVis/stable-diffusion": {
    "lic": "creativeml-openrail-m",
-   "likes": 969,
-   "seen": "2026-12-21"
+   "likes": 968,
+   "seen": "2026-12-28"
   },
   "CompVis/stable-diffusion-v-1-4-original": {
    "lic": "creativeml-openrail-m",
-   "likes": 2863,
-   "seen": "2026-12-21"
+   "likes": 2866,
+   "seen": "2026-12-28"
   },
   "CompVis/stable-diffusion-v1-4": {
    "lic": "creativeml-openrail-m",
-   "likes": 7067,
-   "seen": "2026-12-21"
+   "likes": 7070,
+   "seen": "2026-12-28"
   },
   "CrucibleAI/ControlNetMediaPipeFace": {
    "lic": "openrail",
    "likes": 576,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "Datou1111/shou_xin": {
    "lic": "other",
-   "likes": 873,
-   "seen": "2026-12-21"
+   "likes": 872,
+   "seen": "2026-12-28"
   },
   "DeepFloyd/IF-I-XL-v1.0": {
    "lic": "deepfloyd-if-license",
    "likes": 698,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "Envvi/Inkpunk-Diffusion": {
    "lic": "creativeml-openrail-m",
-   "likes": 988,
-   "seen": "2026-12-21"
+   "likes": 987,
+   "seen": "2026-12-28"
   },
   "Linaqruf/anything-v3.0": {
    "lic": "creativeml-openrail-m",
-   "likes": 766,
-   "seen": "2026-12-21"
+   "likes": 768,
+   "seen": "2026-12-28"
   },
   "Lykon/DreamShaper": {
    "lic": "other",
    "likes": 1033,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "MiniMaxAI/MiniMax-H3-Image": {
    "lic": "other",
-   "likes": 1677,
-   "seen": "2026-12-21"
+   "likes": 1704,
+   "seen": "2026-12-28"
   },
   "Qwen/Qwen-Image-2.1": {
    "lic": "other",
-   "likes": 3857,
-   "seen": "2026-12-21"
+   "likes": 3918,
+   "seen": "2026-12-28"
   },
   "Qwen/Qwen-Image-2.1-Turbo": {
    "lic": "other",
-   "likes": 1129,
-   "seen": "2026-12-21"
+   "likes": 1135,
+   "seen": "2026-12-28"
   },
   "RunDiffusion/Juggernaut-XL-v9": {
    "lic": "creativeml-openrail-m",
-   "likes": 577,
-   "seen": "2026-12-21"
+   "likes": 580,
+   "seen": "2026-12-28"
   },
   "Shakker-Labs/FLUX.1-dev-ControlNet-Union-Pro": {
    "lic": "other",
-   "likes": 635,
-   "seen": "2026-12-21"
+   "likes": 636,
+   "seen": "2026-12-28"
   },
   "Viggle/Qwen-Image-2.1-viggle-turbo": {
    "lic": "other",
-   "likes": 796,
-   "seen": "2026-12-21"
+   "likes": 794,
+   "seen": "2026-12-28"
   },
   "WarriorMama777/OrangeMixs": {
    "lic": "creativeml-openrail-m",
-   "likes": 3896,
-   "seen": "2026-12-21"
+   "likes": 3900,
+   "seen": "2026-12-28"
   },
   "XLabs-AI/flux-controlnet-collections": {
    "lic": "other",
-   "likes": 551,
-   "seen": "2026-12-21"
+   "likes": 552,
+   "seen": "2026-12-28"
   },
   "alimama-creative/FLUX.1-Turbo-Alpha": {
    "lic": "other",
    "likes": 642,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "black-forest-labs/FLUX.1-Kontext-dev": {
    "lic": "other",
-   "likes": 3006,
-   "seen": "2026-12-21"
+   "likes": 3026,
+   "seen": "2026-12-28"
   },
   "black-forest-labs/FLUX.1-Krea-dev": {
    "lic": "other",
-   "likes": 986,
-   "seen": "2026-12-21"
+   "likes": 988,
+   "seen": "2026-12-28"
   },
   "black-forest-labs/FLUX.1-dev": {
    "lic": "other",
-   "likes": 16320,
-   "seen": "2026-12-21"
+   "likes": 16411,
+   "seen": "2026-12-28"
   },
   "black-forest-labs/FLUX.1-schnell": {
    "lic": "apache-2.0 (yopiq kirish)",
-   "likes": 7177,
-   "seen": "2026-12-21"
+   "likes": 7241,
+   "seen": "2026-12-28"
   },
   "black-forest-labs/FLUX.2-dev": {
    "lic": "other",
-   "likes": 2697,
-   "seen": "2026-12-21"
+   "likes": 2717,
+   "seen": "2026-12-28"
   },
   "black-forest-labs/FLUX.2-klein-9B": {
    "lic": "other",
-   "likes": 2019,
-   "seen": "2026-12-21"
+   "likes": 2047,
+   "seen": "2026-12-28"
   },
   "black-forest-labs/FLUX.2-klein-base-9B": {
    "lic": "other",
-   "likes": 505,
-   "seen": "2026-12-21"
+   "likes": 524,
+   "seen": "2026-12-28"
   },
   "black-forest-labs/flux-3-image-klein": {
    "lic": "other",
-   "likes": 1368,
-   "seen": "2026-12-21"
+   "likes": 1440,
+   "seen": "2026-12-28"
   },
   "black-forest-labs/flux-3-image-klein-comfy": {
    "lic": "other",
-   "likes": 5411,
-   "seen": "2026-12-21"
+   "likes": 6070,
+   "seen": "2026-12-28"
   },
   "cagliostrolab/animagine-xl-3.0": {
    "lic": "openrail++",
    "likes": 777,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "cagliostrolab/animagine-xl-3.1": {
    "lic": "openrail++",
    "likes": 761,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "cagliostrolab/animagine-xl-4.0": {
    "lic": "openrail++",
-   "likes": 630,
-   "seen": "2026-12-21"
+   "likes": 637,
+   "seen": "2026-12-28"
   },
   "dreamlike-art/dreamlike-diffusion-1.0": {
    "lic": "other",
    "likes": 1023,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "dreamlike-art/dreamlike-photoreal-2.0": {
    "lic": "other",
-   "likes": 1738,
-   "seen": "2026-12-21"
+   "likes": 1739,
+   "seen": "2026-12-28"
   },
   "fofr/sdxl-emoji": {
    "lic": "creativeml-openrail-m",
-   "likes": 614,
-   "seen": "2026-12-21"
+   "likes": 613,
+   "seen": "2026-12-28"
   },
   "gsdf/Counterfeit-V2.5": {
    "lic": "creativeml-openrail-m",
    "likes": 1588,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "gsdf/Counterfeit-V3.0": {
    "lic": "creativeml-openrail-m",
-   "likes": 571,
-   "seen": "2026-12-21"
+   "likes": 570,
+   "seen": "2026-12-28"
   },
   "hakurei/waifu-diffusion": {
    "lic": "creativeml-openrail-m",
    "likes": 2492,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "hakurei/waifu-diffusion-v1-3": {
    "lic": "creativeml-openrail-m",
    "likes": 605,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "hakurei/waifu-diffusion-v1-4": {
    "lic": "creativeml-openrail-m",
    "likes": 1141,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "ideogram-ai/Ideogram-4.6-dev": {
    "lic": "other",
-   "likes": 1437,
-   "seen": "2026-12-21"
+   "likes": 1544,
+   "seen": "2026-12-28"
   },
   "ideogram-ai/Ideogram-4.6-dev-Comfy": {
    "lic": "other",
-   "likes": 1448,
-   "seen": "2026-12-21"
+   "likes": 1903,
+   "seen": "2026-12-28"
   },
   "ideogram-ai/ideogram-4-nf4": {
    "lic": "other",
@@ -723,88 +736,88 @@
   },
   "jasperai/Flux.1-dev-Controlnet-Upscaler": {
    "lic": "other",
-   "likes": 886,
-   "seen": "2026-12-21"
+   "likes": 887,
+   "seen": "2026-12-28"
   },
   "krea/Krea-2-Raw": {
    "lic": "other",
-   "likes": 1657,
-   "seen": "2026-12-21"
+   "likes": 1716,
+   "seen": "2026-12-28"
   },
   "krea/Krea-2-Turbo": {
    "lic": "other",
-   "likes": 2349,
-   "seen": "2026-12-21"
+   "likes": 2403,
+   "seen": "2026-12-28"
   },
   "nerijs/pixel-art-xl": {
    "lic": "creativeml-openrail-m",
-   "likes": 673,
-   "seen": "2026-12-21"
+   "likes": 674,
+   "seen": "2026-12-28"
   },
   "nitrosocke/Arcane-Diffusion": {
    "lic": "creativeml-openrail-m",
    "likes": 752,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "nitrosocke/Ghibli-Diffusion": {
    "lic": "creativeml-openrail-m",
-   "likes": 784,
-   "seen": "2026-12-21"
+   "likes": 782,
+   "seen": "2026-12-28"
   },
   "nitrosocke/mo-di-diffusion": {
    "lic": "creativeml-openrail-m",
    "likes": 955,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "nitrosocke/redshift-diffusion": {
    "lic": "creativeml-openrail-m",
-   "likes": 608,
-   "seen": "2026-12-21"
+   "likes": 607,
+   "seen": "2026-12-28"
   },
   "nuigurumi/basil_mix": {
    "lic": "other",
    "likes": 978,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "nvidia/Nemotron-Labs-Image-30B-A3B": {
    "lic": "other",
    "likes": 640,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "playgroundai/playground-v2-1024px-aesthetic": {
    "lic": "other",
    "likes": 560,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "playgroundai/playground-v2.5-1024px-aesthetic": {
    "lic": "other",
-   "likes": 773,
-   "seen": "2026-12-21"
+   "likes": 772,
+   "seen": "2026-12-28"
   },
   "prompthero/openjourney": {
    "lic": "creativeml-openrail-m",
-   "likes": 3192,
-   "seen": "2026-12-21"
+   "likes": 3194,
+   "seen": "2026-12-28"
   },
   "prompthero/openjourney-v4": {
    "lic": "creativeml-openrail-m",
    "likes": 1252,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "stabilityai/sdxl-turbo": {
    "lic": "other",
-   "likes": 2658,
-   "seen": "2026-12-21"
+   "likes": 2665,
+   "seen": "2026-12-28"
   },
   "stabilityai/stable-cascade": {
    "lic": "other",
    "likes": 1327,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "stabilityai/stable-diffusion-3-medium": {
    "lic": "other",
-   "likes": 5016,
-   "seen": "2026-12-21"
+   "likes": 5014,
+   "seen": "2026-12-28"
   },
   "stabilityai/stable-diffusion-3-medium-diffusers": {
    "lic": "other",
@@ -813,38 +826,38 @@
   },
   "stabilityai/stable-diffusion-3.5-large": {
    "lic": "other",
-   "likes": 3960,
-   "seen": "2026-12-21"
+   "likes": 3979,
+   "seen": "2026-12-28"
   },
   "stabilityai/stable-diffusion-3.5-large-turbo": {
    "lic": "other",
    "likes": 763,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "stabilityai/stable-diffusion-3.5-medium": {
    "lic": "other",
-   "likes": 1402,
-   "seen": "2026-12-21"
+   "likes": 1412,
+   "seen": "2026-12-28"
   },
   "stabilityai/stable-diffusion-xl-base-0.9": {
    "lic": "other",
-   "likes": 1422,
-   "seen": "2026-12-21"
+   "likes": 1421,
+   "seen": "2026-12-28"
   },
   "stabilityai/stable-diffusion-xl-base-1.0": {
    "lic": "openrail++",
-   "likes": 8481,
-   "seen": "2026-12-21"
+   "likes": 8508,
+   "seen": "2026-12-28"
   },
   "stabilityai/stable-diffusion-xl-refiner-1.0": {
    "lic": "openrail++",
-   "likes": 2083,
-   "seen": "2026-12-21"
+   "likes": 2086,
+   "seen": "2026-12-28"
   },
   "stable-diffusion-v1-5/stable-diffusion-v1-5": {
    "lic": "creativeml-openrail-m",
-   "likes": 1404,
-   "seen": "2026-12-21"
+   "likes": 1408,
+   "seen": "2026-12-28"
   },
   "tencent/HunyuanImage-2.1": {
    "lic": "other",
@@ -853,8 +866,8 @@
   },
   "tencent/HunyuanImage-3.0": {
    "lic": "other",
-   "likes": 760,
-   "seen": "2026-12-21"
+   "likes": 763,
+   "seen": "2026-12-28"
   },
   "tencent/HunyuanImage-3.0-Instruct": {
    "lic": "other",
@@ -869,12 +882,12 @@
   "wavymulder/Analog-Diffusion": {
    "lic": "creativeml-openrail-m",
    "likes": 879,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   },
   "yisol/IDM-VTON": {
    "lic": "cc-by-nc-sa-4.0",
    "likes": 751,
-   "seen": "2026-12-21"
+   "seen": "2026-12-28"
   }
  }
 }
