@@ -1,0 +1,35 @@
+name: dkbasecheck
+# Diktor ovozlar bazasini (Hugging Face data/<ovoz>/*.zip) birma-bir eshitib, matni bilan solishtirish. Natija — artefakt baza_*.csv.
+on:
+  workflow_dispatch:
+    inputs:
+      voice:
+        default: "kozim_komilov"
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: .dkcache
+          key: dkcache-basecheck
+          restore-keys: dkcache-
+      - run: sudo apt-get update -qq > /dev/null 2>&1; sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1; pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q faster-whisper huggingface_hub "ctranslate2>=4" transformers soundfile
+      - env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          VOICE: ${{ inputs.voice }}
+          SHARD: ${{ matrix.shard }}
+          NSHARD: "6"
+          DK_CACHE: ${{ github.workspace }}/.dkcache
+        run: python3 dk_basecheck.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baza-${{ matrix.shard }}
+          path: out/
+          retention-days: 7
