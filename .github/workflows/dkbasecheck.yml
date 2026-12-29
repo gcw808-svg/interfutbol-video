@@ -5,6 +5,8 @@ on:
     inputs:
       voice:
         default: "kozim_komilov"
+permissions:
+  contents: write
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -33,3 +35,11 @@ jobs:
           name: baza-${{ matrix.shard }}
           path: out/
           retention-days: 7
+      - name: natijani omborga yozish (artefakt yuklab olish yopiq bo'lgani uchun)
+        run: |
+          git config user.name "Dasyor"; git config user.email "dasyor@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin diktor-natija 2>/dev/null && git checkout -q -B diktor-natija FETCH_HEAD || { git checkout -q --orphan diktor-natija && git rm -rq --cached . ; }
+            mkdir -p natija && cp -r out/* natija/ && git add -f natija && git commit -q -m "natija ${{ github.workflow }} ${{ github.run_id }}" || true
+            git push -q origin HEAD:diktor-natija && break; sleep $((RANDOM % 20 + 5))
+          done
