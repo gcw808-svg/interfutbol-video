@@ -61,13 +61,22 @@ def main():
     os.makedirs("ds/wavs", exist_ok=True)
     rows, total = [], 0.0
     import soundfile as sf
+    # YAROQSIZ BO'LAKLAR (2026-12-29, Bratan: "ovozlar bazasini birma-bir eshitib chiq, xato kamchiliklarni tuzat"): dkbasecheck eshitib topgan —
+    # matni ovoziga mos kelmaydigan, boshi/oxiri kesilgan, ortiqcha so'zli bo'laklar o'qitishga KIRITILMAYDI (diktor o'zidan so'z qo'shishni shulardan o'rganadi)
+    bad = set()
+    try:
+        u = "https://raw.githubusercontent.com/gcw808-svg/interfutbol-video/main/diktor_tekshiruv/chiqarilgan.txt"
+        bad = {x.strip() for x in urllib.request.urlopen(u, timeout=60).read().decode("utf-8").splitlines() if x.strip() and not x.startswith("#")}
+    except Exception as e:
+        print("chiqarilganlar ro'yxati olinmadi:", type(e).__name__, flush=True)
+    print("chiqarilgan bo'laklar:", len(bad), flush=True)
     for f in sorted(x for x in files if x.startswith(f"data/{VOICE}/") and x.endswith(".zip")):
         zp = hf_hub_download(repo, f, token=HF)
         sid = os.path.basename(f)[:-4]
         with zipfile.ZipFile(zp) as z:
             meta = list(csv.reader(z.read("metadata.csv").decode("utf-8").splitlines(), delimiter="|"))
             for r in meta[1:]:
-                if len(r) < 3 or not r[2].strip():
+                if len(r) < 3 or not r[2].strip() or f"{sid}/{r[0]}" in bad:
                     continue
                 data = z.read(r[0])
                 out = f"ds/wavs/{sid}_{r[0]}"
