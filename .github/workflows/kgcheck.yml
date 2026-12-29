@@ -32,6 +32,7 @@ jobs:
           except Exception:
               txt=open(sys.argv[1],errors='ignore').read()
           txt=re.sub(r'[0-9a-f]{48}','[K]',txt); txt=re.sub(r'hf_[A-Za-z0-9]+','[HF]',txt)
+          txt=re.sub(r'(?m)^(\s*(?:gen_text|ref_text)\s*\d*).*$', r'\1 [matn yashirildi]', txt)  # 2026-12-29: ombor ochiq — ssenariy matni jurnalga chiqmasin
           import os
           pat=os.environ.get('GREP','')
           if pat:
