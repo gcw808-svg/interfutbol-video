@@ -6,6 +6,8 @@ on:
     inputs:
       job:
         required: true
+      logtext:
+        default: "0"
 concurrency:
   group: dk-session  # Telegram seansini bir vaqtda faqat BITTA ish ishlatadi (2026-11-19: bir vaqtda 5 ta ish — Telegram seansni bekor qildi)
   cancel-in-progress: false
@@ -29,5 +31,6 @@ jobs:
           JOB: ${{ inputs.job }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           DK_CACHE: ${{ github.workspace }}/.dkcache
+          DK_LOGTEXT: ${{ inputs.logtext }}
           DK_HEAR_HF: islomov/rubaistt_v2_medium  # o'zbekchaga o'rgatilgan Whisper (Apache-2.0)
         run: python3 -c "import asyncio, os, dk_align; asyncio.run(dk_align.run(os.environ['JOB']))"

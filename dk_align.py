@@ -465,6 +465,11 @@ def process_set(wavs, doc, out_dir, model_name="medium", lang="uz", device=None,
     nomatch = [k for k, x in enumerate(pl or [], 1) if x.get("skip")]
     if nomatch:
         print("matnda topilmagan fayllar:", nomatch, flush=True)
+        if os.environ.get("DK_LOGTEXT") == "1":  # tashxis: nimani eshitdi va matn nima (Bratan, 2026-12-29: ombor ochiq bo'lsa ham mayli)
+            for k in range(min(4, len(wavs))):
+                print(f"ESHITILDI {k + 1} ({durs[k]:.1f}s):", heard[k][:220], flush=True)
+            for t in sents[:4]:
+                print("MATN:", t[:220], flush=True)
     if pl is None or len(nomatch) > len(wavs) / 2:
         raise Exception("ovozlar matnga to'g'ri kelmadi: matn bu ovozlar uchun juda qisqa yoki boshqa matn")
     os.makedirs(out_dir, exist_ok=True)
