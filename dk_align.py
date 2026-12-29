@@ -584,6 +584,13 @@ async def run(job_id):
         prev = max([m.id for m in ms if m.id < did and doc_name(m)] or [0])
         nxt = min([m.id for m in ms if m.id > did and doc_name(m)] or [10 ** 12])
         auds = [m for m in ms if is_audio(m) and did < m.id < nxt] or [m for m in ms if is_audio(m) and prev < m.id < did]
+        if not auds or os.environ.get("DK_LOGTEXT") == "1":  # tashxis: kanaldagi fayllar tartibi
+            for m in ms[-60:]:
+                if is_audio(m) or doc_name(m):
+                    print("KANAL", m.id, "WORD" if doc_name(m) else "OVOZ", doc_name(m) or "", m.date, "<- shu ish" if m.id == did else "", flush=True)
+        if os.environ.get("DK_AUDS"):  # qo'lda: "boshi-oxiri" xabar raqamlari oralig'idagi ovozlar shu matnga olinadi
+            a0, a1 = [int(x) for x in os.environ["DK_AUDS"].split("-")]
+            auds = [m for m in ms if is_audio(m) and a0 <= m.id <= a1]
         if not auds:
             raise Exception("bu matnning ovoz fayllari topilmadi — avval Word faylini, keyin shu matnning ovoz fayllarini tashlang")
         os.makedirs("/tmp/dk/in", exist_ok=True)
