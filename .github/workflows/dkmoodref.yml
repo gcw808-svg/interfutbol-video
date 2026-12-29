@@ -1,0 +1,19 @@
+name: dkmoodref
+# Diktor uchun kayfiyat bo'yicha ohang namunalari (oddiy, hayajon, xafa, agressiv) — bazaning toza bo'laklaridan tanlanadi va botga saqlanadi.
+on:
+  workflow_dispatch:
+    inputs:
+      voice:
+        default: "kozim_komilov"
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy requests soundfile huggingface_hub librosa
+      - env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          VOICE: ${{ inputs.voice }}
+        run: python3 dk_moodref.py

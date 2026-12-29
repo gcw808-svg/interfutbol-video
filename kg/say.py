@@ -156,6 +156,29 @@ def run(job):
             print("ohang namunasi:", vk, flush=True)
     except Exception as e:
         print("namuna olinmadi:", type(e).__name__, flush=True)
+    # KAYFIYAT BO'YICHA OHANG NAMUNALARI (2026-12-29, Bratan: "kayfiyatli joyda kayfiyat bilan, xafa mavzuda xafaroq, agressiv joyda agressiv"):
+    # dkmoodref tanlagan namunalar bo'lsa, har abzats o'z kayfiyatiga mos namuna bilan o'qiladi (F5 intonatsiyani namunadan oladi)
+    mrefs = {}
+    for md in ("oddiy", "hayajon", "xafa", "agressiv"):
+        try:
+            vk2 = re.sub(r"[^a-z0-9]+", "_", voice.lower()).strip("_")
+            b3 = get("/dkx/ttsref?k=" + K + "&m=" + (vk2 + "_" + md)[:30], True)
+            t3 = get("/dkx/ttsreft?k=" + K + "&m=" + (vk2 + "_" + md)[:30]).get("t")
+            if len(b3) > 20000 and t3:
+                open(f"ref_{md}.wav", "wb").write(b3)
+                mrefs[md] = (f"ref_{md}.wav", t3)
+        except Exception:
+            pass
+    print("kayfiyat namunalari:", sorted(mrefs), flush=True)
+    MOODK = {
+        "hayajon": r"!|ajoyib|g'alaba|chempion|rekord|tarixiy|sensatsiya|zo'r|hayratlan|g'olib|sovrin|kubok|qahramon|orzu",
+        "xafa": r"vafot|fojia|jarohat|afsus|yig'la|qayg'u|ayrildi|kasal|umidsizlik|mag'lubiyatga uchradi|yutqazib|tugadi",
+        "agressiv": r"nokaut|janjal|mojaro|urdi|zarba|kaltak|adovat|g'azab|tahdid|qasos|provokatsiya|tanqid|keskin|to'qnash",
+    }
+    def mood_of(p):
+        sc = {m: len(re.findall(rx, p, re.I)) for m, rx in MOODK.items()}
+        m, v = max(sc.items(), key=lambda x: x[1])
+        return m if v >= 1 and m in mrefs else ("oddiy" if "oddiy" in mrefs else None)
     try:
         lex = get("/dkx/ttslex?k=" + K) or {}
     except Exception:
@@ -227,13 +250,15 @@ def run(job):
             continue
         audio, sr = [], 24000
         for p in paras:
+            md = mood_of(p) if mrefs else None
+            rf, rt = mrefs[md] if md else ("ref.wav", reft or T.REFS["oddiy"])
             for c in T.chunks(T.clean(T.apply_lex(T.cyr2lat(p), lex))):
                 short = len(c) < 45
                 # 2026-12-29: ko'proq urinish — xato/ortiqcha so'z bilan chiqqan bo'lak boshqa urug' bilan qayta o'qiladi (Kaggle videokartasida vaqt yetadi)
                 plan = [(0.8, 1000), (0.65, 1077), (0.95, 1154), (0.8, 1308), (0.9, 1385)] if short else [(0.95, 1000), (0.95, 1077), (0.9, 1154), (0.95, 1231), (0.92, 1308), (0.95, 1385), (0.9, 1462)]
                 best, bs = None, -1.0
                 for spd, seed in (plan if asr else plan[:1]):
-                    wav, sr, _ = m.infer(ref_file="ref.wav", ref_text=reft or T.REFS["oddiy"], gen_text=c if re.search(r"[.!?…]$", c) else c + ".", nfe_step=32, remove_silence=False, speed=spd, seed=seed)
+                    wav, sr, _ = m.infer(ref_file=rf, ref_text=rt, gen_text=c if re.search(r"[.!?…]$", c) else c + ".", nfe_step=32, remove_silence=False, speed=spd, seed=seed)
                     wav = np.asarray(wav, dtype=np.float32)
                     try:
                         sc = score(wav, sr, c) if asr else 1.0
