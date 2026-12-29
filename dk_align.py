@@ -302,6 +302,8 @@ def place(sents, heard, durs):
                 if D[k][pe] + 3.5 < D[k + 1][pe]:
                     D[k + 1][pe] = D[k][pe] + 3.5
                     P[k + 1][pe] = (pe, None)
+                if want <= 0:  # 2026-12-29: davomiyligi 0 bo'lgan (bo'sh/buzilgan) ovoz fayli butun to'plamni yiqitardi (ZeroDivisionError) — faqat tashlab o'tiladi
+                    continue
                 for s0 in range(pe, min(N, pe + (16 if k == 0 else 12)) ):
                     skip = (s0 - pe) * (0.05 if k == 0 else 0.35)
                     for e0 in range(s0 + 1, N + 1):
