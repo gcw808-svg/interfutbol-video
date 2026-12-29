@@ -24,11 +24,19 @@ torchaudio.load = _load  # torchcodec'siz o'qish
 def say(chat, text):
     requests.post(API + "sendMessage", json={"chat_id": chat, "text": text}, timeout=30)
 
+# harfma-harf o'qiladigan qisqartmalar — katta harfligicha qoladi (qolgan KATTA HARFLI so'zlar oddiy so'zga aylantiriladi)
+ACR = {"UFC", "MMA", "BMF", "PFL", "MVP", "BAA", "AQSH", "NBA", "FIFA", "UEFA", "PSJ", "MLS", "VAR", "BMT", "AFC", "OAV", "IFC", "ONE", "WBA", "WBC", "IBF", "WBO", "NFL", "UFA", "UZB"}
+
 def clean(t):
     t = re.sub(r"https?://\S+", "", t)
     t = re.sub(r"[\U0001F000-\U0001FFFF☀-➿️#*_~`<>\[\]|]", " ", t)
     t = t.replace("ʻ", "'").replace("‘", "'").replace("’", "'").replace("ʼ", "'").replace("`", "'")
-    t = re.sub(r"\b[A-Z']{4,}\b", lambda m: m.group(0).capitalize(), t)  # KATTA HARFLI so'zlar
+    # 2026-12-29 (MMA 2026 matni): sarlavha boshqa gapga yopishib qolgan ("…BOSHLANDIYilning") — orasiga nuqta qo'yiladi
+    t = re.sub(r"([A-Z'ʻ]{3,})([A-Z][a-z])", r"\1. \2", t)
+    t = re.sub(r"\+(?=\s|$|[.,!?])", " plyus", t)  # Paramount+ → Paramount plyus ("+" belgisi o'qilmasdi)
+    # KATTA HARFLI so'zlar (BOSHLANDI → Boshlandi). 2026-12-29: qisqartmalar (UFC, MMA, BMF, PFL, BAA) va qo'shimchali
+    # qisqartmalar (UFC'dagi, MMA'si) endi o'zgartirilmaydi — avval "Ufc'dagi"/"Mma'si" bo'lib, so'z sifatida noto'g'ri o'qilardi
+    t = re.sub(r"(?<![\w'])[A-Z][A-Z'ʻ]*[A-Z](?![\w'])", lambda m: m.group(0) if (m.group(0) in ACR or len(m.group(0)) < 3) else m.group(0).capitalize(), t)
     t = norm(t)
     # "Ya'ni" (Bahtiyor aka, 2026-11-20): tutuq belgisi aniq eshitilishi va so'zdan keyin qisqa pauza bo'lishi kerak — keyiniga vergul qo'yiladi ("Ya'ni, Rafinya ...")
     t = re.sub(r"(?i)(?<![\w'])(ya'ni)(?![\w'])\s*[,]?", r"\1i, ", t)  # 2026-12-19: urg'u oxirgi "i"da — "ya'nii"
@@ -113,8 +121,13 @@ def apply_lex(t, lex):
     lex = {**LEX0, **(lex or {})}
     for k in sorted(lex, key=len, reverse=True):
         v = lex[k]
-        t = re.sub(r"(?i)(?<![\w'])" + re.escape(k), lambda m: (v[:1].upper() + v[1:]) if m.group(0)[:1].isupper() else v, t)
+        # 2026-12-29: so'z boshi bo'yicha moslash oddiy so'zlarni ham buzardi ("Yuri" → "yurish", "yurib" → "yuriish", "yuriib").
+        # Endi kalitdan keyin faqat so'z tugashi yoki o'zbekcha qo'shimchalar kelsa almashtiriladi (Raysning, misrlik, libosida — ishlayveradi).
+        tail = "" if not k[-1:].isalpha() else r"(?=(?:" + SUF + r")*(?![\w']))"
+        t = re.sub(r"(?i)(?<![\w'])" + re.escape(k) + tail, lambda m: (v[:1].upper() + v[1:]) if m.group(0)[:1].isupper() else v, t)
     return t
+
+SUF = r"lar|lik|ning|ni|ga|ka|qa|da|ta|dan|tan|dagi|gacha|day|dek|mi|chi|cha|ham|ku|yu|u|i|si|im|ing|imiz|ingiz|ini|ida|ining|lari|niki|dir"
 
 def chunks(t, mx=170):
     sents = re.split(r"(?<=[.!?…])\s+", t)

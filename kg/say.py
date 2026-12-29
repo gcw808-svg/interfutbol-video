@@ -198,7 +198,18 @@ def run(job):
             c += sum(1 for x in w if re.match(r"([a-z]{3,})\1", x))
             return c
         extra = max(0, reps(ws(h)) - reps(ws(text)))
-        return max(0.0, r - 0.08 * extra - max(0.0, len(hh) / len(e) - 1.10) - 0.06 * T.long_gaps(wav, sr))
+        # O'ZIDAN QO'SHILGAN SO'ZLAR (2026-12-29, MMA 2026 matni: gap oxirida "Xarist", "Fii" kabi matnda yo'q so'zlar qo'shilgan):
+        # eshitilgan so'zlar matn so'zlari bilan tekislanadi; matnda yo'q har ortiqcha so'z va ayniqsa gap OXIRIDAGI ortiqcha so'z bahoni tushiradi
+        we, wh = ws(text), ws(h)
+        sm = difflib.SequenceMatcher(None, we, wh, autojunk=False)
+        ins, last = 0, 0
+        for tag, a1, a2, b1, b2 in sm.get_opcodes():
+            if tag == "insert" or (tag == "replace" and (b2 - b1) > (a2 - a1)):
+                ins += (b2 - b1) - (0 if tag == "insert" else (a2 - a1))
+            if tag == "equal":
+                last = b2
+        tail_extra = len(wh) - last if last else 0
+        return max(0.0, r - 0.08 * extra - max(0.0, len(hh) / len(e) - 1.10) - 0.06 * T.long_gaps(wav, sr) - 0.05 * ins - (0.15 if tail_extra >= 1 else 0.0))
     if not (job.get("only") or job.get("find")):
         say(chat, f"🎙 {voice}: Word qabul qilindi — {len(secs)} ta mavzu, {nchar} belgi. O'qiyapman; har mavzu alohida audio bo'lib keladi.")
     t0, sent, low = time.time(), 0, 0
@@ -218,7 +229,8 @@ def run(job):
         for p in paras:
             for c in T.chunks(T.clean(T.apply_lex(T.cyr2lat(p), lex))):
                 short = len(c) < 45
-                plan = [(0.8, 1000), (0.65, 1077), (0.95, 1154)] if short else [(0.95, 1000), (0.95, 1077), (0.9, 1154), (0.95, 1231)]
+                # 2026-12-29: ko'proq urinish — xato/ortiqcha so'z bilan chiqqan bo'lak boshqa urug' bilan qayta o'qiladi (Kaggle videokartasida vaqt yetadi)
+                plan = [(0.8, 1000), (0.65, 1077), (0.95, 1154), (0.8, 1308), (0.9, 1385)] if short else [(0.95, 1000), (0.95, 1077), (0.9, 1154), (0.95, 1231), (0.92, 1308), (0.95, 1385), (0.9, 1462)]
                 best, bs = None, -1.0
                 for spd, seed in (plan if asr else plan[:1]):
                     wav, sr, _ = m.infer(ref_file="ref.wav", ref_text=reft or T.REFS["oddiy"], gen_text=c if re.search(r"[.!?…]$", c) else c + ".", nfe_step=32, remove_silence=False, speed=spd, seed=seed)

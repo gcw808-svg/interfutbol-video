@@ -22,6 +22,9 @@ def norm(t):
     t=re.sub(r"\b1/(2|4|8|16) final", lambda m: {"2":"yarim","4":"chorak","8":"sakkizdan bir","16":"o'n oltidan bir"}[m[1]]+" final", t)
     t=re.sub(r"\b(\d{1,2}):(\d{1,2})\b", lambda m: score(m[1],m[2]), t)
     t=re.sub(r"\b(\d+)-(yil|yoshli|daqiqa|o'rin|tur|hafta|marta|yanvar|fevral|mart|aprel|may|iyun|iyul|avgust|sentabr|oktabr|noyabr|dekabr)", lambda m: ordw(m[1])+" "+m[2] if m[2]!="yoshli" else card(m[1])+" yoshli", t)
+    # SON + KELISHIK QO'SHIMCHASI (2026-12-29, "UFC 324 ning" → "uch yuz yigirma to'rt ning" deb ajratib, "324-ning" esa tartib son bo'lib o'qilardi):
+    # "324-ning", "324 ning", "324ning" → "uch yuz yigirma to'rtning" (sanoq son, qo'shimcha so'zga qo'shilib)
+    t=re.sub(r"\b(\d+)(?:-| )?(ning|ni|ga|da|dan|dagi|gacha)\b", lambda m: card(m[1])+m[2], t)
     t=re.sub(r"\b(\d+)-(?=[A-Za-z'])", lambda m: ordw(m[1])+" ", t)
     t=re.sub(r"\b(\d+)[,.](\d)\b(?![,.]\d)(%?)", lambda m: card(m[1])+" butun o'ndan "+card(m[2])+(" foiz" if m[3] else ""), t)
     t=re.sub(r"\b(\d+)%", lambda m: card(m[1])+" foiz", t)
