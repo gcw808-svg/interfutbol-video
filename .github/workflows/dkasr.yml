@@ -1,0 +1,29 @@
+name: dkasr
+# Audioni o'zbekcha eshitish modeli bilan so'zma-so'z yozib olish (diktor xatolarini matn bilan solishtirish uchun). Natija — artefakt asr.json.
+on:
+  workflow_dispatch:
+    inputs:
+      audio:
+        description: "ombordagi audio fayl yo'li (bir nechta bo'lsa bo'sh joy bilan)"
+        required: true
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: .dkcache
+          key: dkcache-asr
+          restore-keys: dkcache-
+      - run: sudo apt-get update -qq > /dev/null 2>&1; sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1; pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q faster-whisper huggingface_hub "ctranslate2>=4" transformers
+      - env:
+          AUDIO: ${{ inputs.audio }}
+          DK_CACHE: ${{ github.workspace }}/.dkcache
+        run: python3 dk_asr.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asr
+          path: out/asr.json
+          retention-days: 7
