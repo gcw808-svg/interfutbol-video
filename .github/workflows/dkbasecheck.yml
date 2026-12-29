@@ -1,6 +1,8 @@
 name: dkbasecheck
 # Diktor ovozlar bazasini (Hugging Face data/<ovoz>/*.zip) birma-bir eshitib, matni bilan solishtirish. Natija — artefakt baza_*.csv.
 on:
+  schedule:
+    - cron: "23 21 * * 0"  # har yakshanba 02:23 Toshkent — yangi tashlangan yozuvlar ham tekshiriladi
   workflow_dispatch:
     inputs:
       voice:
@@ -25,7 +27,7 @@ jobs:
       - run: sudo apt-get update -qq > /dev/null 2>&1; sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1; pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q faster-whisper huggingface_hub "ctranslate2>=4" transformers soundfile
       - env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          VOICE: ${{ inputs.voice }}
+          VOICE: ${{ inputs.voice || 'kozim_komilov' }}
           SHARD: ${{ matrix.shard }}
           NSHARD: "6"
           DK_CACHE: ${{ github.workspace }}/.dkcache
@@ -43,3 +45,25 @@ jobs:
             mkdir -p natija && cp -r out/* natija/ && git add -f natija && git commit -q -m "natija ${{ github.workflow }} ${{ github.run_id }}" || true
             git push -q origin HEAD:diktor-natija && break; sleep $((RANDOM % 20 + 5))
           done
+  jamlash:
+    # hamma ishchi tugagach: yaroqsiz bo'laklar ro'yxati (diktor_tekshiruv/chiqarilgan.txt) yangilanadi — keyingi o'qitish ularni olmaydi
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git fetch -q origin diktor-natija
+          mkdir -p n && for i in 0 1 2 3 4 5; do git show FETCH_HEAD:natija/baza_$i.csv > n/baza_$i.csv 2>/dev/null || true; done
+          python3 - <<'PY'
+          import csv, glob
+          rows = []
+          for f in sorted(glob.glob("n/*.csv")):
+              rows += list(csv.reader(open(f, encoding="utf-8"), delimiter="|"))[1:]
+          bad = [r for r in rows if float(r[3]) < 0.85 or int(r[4]) >= 3 or int(r[5]) >= 3]
+          print("jami:", len(rows), "yaroqsiz:", len(bad))
+          if rows:
+              open("diktor_tekshiruv/chiqarilgan.txt", "w").write("# dkbasecheck: matni ovoziga mos kelmaydigan (o'xshashlik<0.85) yoki 3+ so'z ortiqcha/tushgan bo'laklar\n" + "\n".join(f"{r[0]}/{r[1]}" for r in bad) + "\n")
+          PY
+          git config user.name "Dasyor"; git config user.email "dasyor@users.noreply.github.com"
+          git add diktor_tekshiruv/chiqarilgan.txt && git commit -q -m "diktor bazasi: yaroqsiz bo'laklar ro'yxati yangilandi (dkbasecheck)" && git push -q origin HEAD:main || true

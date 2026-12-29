@@ -170,15 +170,8 @@ def run(job):
         except Exception:
             pass
     print("kayfiyat namunalari:", sorted(mrefs), flush=True)
-    MOODK = {
-        "hayajon": r"!|ajoyib|g'alaba|chempion|rekord|tarixiy|sensatsiya|zo'r|hayratlan|g'olib|sovrin|kubok|qahramon|orzu",
-        "xafa": r"vafot|fojia|jarohat|afsus|yig'la|qayg'u|ayrildi|kasal|umidsizlik|mag'lubiyatga uchradi|yutqazib|tugadi",
-        "agressiv": r"nokaut|janjal|mojaro|urdi|zarba|kaltak|adovat|g'azab|tahdid|qasos|provokatsiya|tanqid|keskin|to'qnash",
-    }
     def mood_of(p):
-        sc = {m: len(re.findall(rx, p, re.I)) for m, rx in MOODK.items()}
-        m, v = max(sc.items(), key=lambda x: x[1])
-        return m if v >= 1 and m in mrefs else ("oddiy" if "oddiy" in mrefs else None)
+        return T.mood_of(p, tuple(mrefs))
     try:
         lex = get("/dkx/ttslex?k=" + K) or {}
     except Exception:
@@ -242,7 +235,7 @@ def run(job):
         e = a[:k * f].reshape(k, f).mean(1); thr = max(e.max() * 0.04, 1e-4); idx = np.where(e > thr)[0]
         if not len(idx): return w
         return w[max(0, idx[0] * f - int(pad * sr)):min(len(w), (idx[-1] + 1) * f + int(pad * sr))]
-    whole = []
+    whole, weak = [], []
     for si, (title, paras) in enumerate(secs, 1):
         if job.get("only") and si != int(job["only"]):
             continue
@@ -270,6 +263,8 @@ def run(job):
                     if sc >= 0.92:
                         break
                 low += bs < 0.8
+                if bs < 0.85:  # 2026-12-29: o'zi eshitib, shubhali chiqqan gaplarni Bratanga ro'yxat qilib beradi (Word'da chizib o'tirmasligi uchun)
+                    weak.append((si, c[:150]))
                 # 2026-12-19 (Bahtiyor aka: "orasidagi katta intervallar bo'lmasin"): har bo'lak boshi va oxiridagi model qo'shgan jimlik kesiladi,
                 # keyin bir xil, tabiiy pauza qo'yiladi — gaplar orasi 0.25 s (asl o'qishdagi o'lchov 0.26 s), abzatslar orasi 0.4 s
                 audio += [trim(best, sr), np.zeros(int(0.25 * sr), dtype=np.float32)]
@@ -295,6 +290,8 @@ def run(job):
         print("to'liq audio yuborildi:", '"ok":true' in r, flush=True)
     if not (job.get("only") or job.get("find")):
         say(chat, f"✅ Tayyor: {sent}/{len(secs)} ta audio, {int((time.time() - t0) / 60)} daqiqada." + (f" Tekshiruvdan past o'tgan bo'laklar: {low} ta — o'sha joylarni eshitib ko'ring." if low else ""))
+        if weak:  # qaysi gaplar shubhali — o'zi eshitib topganlari (7 urinishdan keyin ham to'liq to'g'ri chiqmagan)
+            say(chat, "🔎 O'zim eshitib tekshirdim — shu gaplar to'liq toza chiqmadi:\n" + "\n".join(f"• {si}-mavzu: {t}" for si, t in weak[:20]))
 
 
 try:

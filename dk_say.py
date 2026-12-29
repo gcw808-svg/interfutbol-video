@@ -71,7 +71,8 @@ def score(fw, wav, sr, text):
         return c
     extra = max(0, reps(hw) - reps(ew))
     over = max(0.0, len(h) / len(e) - 1.10)
-    return max(0.0, r - 0.08 * extra - over - 0.06 * T.long_gaps(wav, sr))
+    ins, tail = T.extra_words(ew, hw)  # 2026-12-29: o'zidan qo'shilgan so'z, ayniqsa gap oxirida — qattiq jazo
+    return max(0.0, r - 0.08 * extra - over - 0.06 * T.long_gaps(wav, sr) - 0.05 * ins - (0.15 if tail >= 1 else 0.0))
 
 
 def _say(k, job):
@@ -88,6 +89,15 @@ def _say(k, job):
             open("ref.wav", "wb").write(r2.content)
             REFT = t2
             print("ohang namunasi:", vk, flush=True)
+        # KAYFIYAT (2026-12-29): matn mavzusiga mos kayfiyat namunasi (hayajon/xafa/agressiv/oddiy) bo'lsa — o'sha bilan o'qiladi
+        md = T.mood_of(job.get("t") or "")
+        if md:
+            r3 = requests.get(W + "/ub/ttsref", params={"m": (vk + "_" + md)[:30]}, headers=H, timeout=60)
+            t3 = requests.get(W + "/ub/ttsreft", params={"m": (vk + "_" + md)[:30]}, headers=H, timeout=60).json().get("t")
+            if r3.status_code == 200 and len(r3.content) > 20000 and t3:
+                open("ref.wav", "wb").write(r3.content)
+                REFT = t3
+                print("kayfiyat namunasi:", md, flush=True)
     except Exception as e:
         print("namuna olinmadi:", type(e).__name__, flush=True)
     from huggingface_hub import HfApi, hf_hub_download

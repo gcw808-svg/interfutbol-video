@@ -129,6 +129,31 @@ def apply_lex(t, lex):
 
 SUF = r"lar|lik|ning|ni|ga|ka|qa|da|ta|dan|tan|dagi|gacha|day|dek|mi|chi|cha|ham|ku|yu|u|i|si|im|ing|imiz|ingiz|ini|ida|ining|lari|niki|dir"
 
+# KAYFIYAT (2026-12-29, Bratan: "kayfiyatli joyda kayfiyat bilan, xafa mavzuda xafaroq, agressiv joyda agressiv") — matn bo'lagining kayfiyati.
+# Natija ohang namunasini tanlaydi: ttsref:<ovoz>_<kayfiyat> (dkmoodref tanlagan). Bot (dk_say) va Word (kg/say) bir xil qoidani ishlatadi.
+MOODK = {
+    "hayajon": r"!|ajoyib|g'alaba|chempion|rekord|tarixiy|sensatsiya|zo'r|hayratlan|g'olib|sovrin|kubok|qahramon|orzu",
+    "xafa": r"vafot|fojia|jarohat|afsus|yig'la|qayg'u|ayrildi|kasal|umidsizlik|mag'lubiyatga uchra|yutqazib|tugadi",
+    "agressiv": r"nokaut|janjal|mojaro|urdi|zarba|kaltak|adovat|g'azab|tahdid|qasos|provokatsiya|tanqid|keskin|to'qnash",
+}
+
+def mood_of(text, have=("oddiy", "hayajon", "xafa", "agressiv")):
+    sc = {m: len(re.findall(rx, text, re.I)) for m, rx in MOODK.items()}
+    m, v = max(sc.items(), key=lambda x: x[1])
+    return m if v >= 1 and m in have else ("oddiy" if "oddiy" in have else None)
+
+def extra_words(expected_words, heard_words):
+    # O'ZIDAN QO'SHILGAN SO'ZLAR (2026-12-29): matnda yo'q ortiqcha so'zlar soni va gap oxirida ortiqcha so'z bormi
+    import difflib
+    sm = difflib.SequenceMatcher(None, expected_words, heard_words, autojunk=False)
+    ins, last = 0, 0
+    for tag, a1, a2, b1, b2 in sm.get_opcodes():
+        if tag == "insert" or (tag == "replace" and (b2 - b1) > (a2 - a1)):
+            ins += (b2 - b1) - (0 if tag == "insert" else (a2 - a1))
+        if tag == "equal":
+            last = b2
+    return ins, (len(heard_words) - last if last else 0)
+
 def chunks(t, mx=170):
     sents = re.split(r"(?<=[.!?…])\s+", t)
     out, cur = [], ""
