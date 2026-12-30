@@ -7,6 +7,8 @@ on:
         default: "diktor_tekshiruv/mma2026.txt"
       name:
         default: "Gemini_klon_MMA_2026"
+      model:
+        default: "gemini-3.8-flash-tts"
 permissions:
   contents: write
 jobs:
@@ -17,9 +19,15 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1 || true
       - run: git fetch -q origin diktor-natija && git show origin/diktor-natija:natija/gemini_voice.json > gv.json
+      - uses: actions/cache@v4
+        with:
+          path: parts
+          key: gread-${{ github.run_id }}
+          restore-keys: gread-
       - env:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
           GREAD_FILE: ${{ inputs.file }}
+          GMODEL: ${{ inputs.model }}
         run: python3 gread.py
       - env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}

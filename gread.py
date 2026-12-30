@@ -2,7 +2,7 @@
 # Sonlar uznum bilan so'zga aylanadi; sarlavhalar alohida, ajratib o'qiladi; uslub matnga qo'shilmaydi (speech_metadata).
 import base64, json, os, re, subprocess, time, urllib.request, urllib.error
 import uznum
-G = os.environ["GEMINI_KEY"]; M = "gemini-3.8-flash-tts"
+G = os.environ["GEMINI_KEY"]; M = os.environ.get("GMODEL") or "gemini-3.8-flash-tts"
 vid = json.load(open("gv.json"))["id"]
 raw = open(os.environ["GREAD_FILE"], encoding="utf-8").read()
 raw = re.sub(r"_{5,}", "\n", raw)
@@ -23,6 +23,13 @@ for line in raw.split("\n"):
     if head:
         line = line.capitalize().replace(" — ", ". ").rstrip("!") + "."
     items.append((head, prep(line)))
+# KUNLIK LIMIT (2026-12-31: Tier 1 da kuniga 100 so'rov — 94 bo'lak bitta matnning o'zida tugatib qo'ydi): abzatslar ~1400 belgigacha birlashtiriladi,
+# sarlavha alohida qoladi; tayyor bo'laklar parts/ da saqlanadi (keyingi urinishda qayta so'ralmaydi)
+grp = []
+for h, t in items:
+    if h or not grp or grp[-1][0] or len(grp[-1][1]) + len(t) > 1400: grp.append([h, t])
+    else: grp[-1][1] += " " + t
+items = [tuple(x) for x in grp]
 print("bo'laklar:", len(items), "sarlavhalar:", sum(h for h, _ in items))
 def say(text, style):
     body = {"model": M, "input": [{"type": "user_input", "content": [{"type": "text", "text": text, "annotations": [{"type": "speech_metadata", "style": style}]}]}],
@@ -42,8 +49,10 @@ os.makedirs("parts", exist_ok=True); lst = []
 NARR = "Uzbek documentary sports narrator: warm, confident, lively and natural, like a real human presenter; clear pronunciation, natural pauses"
 HEAD = "Uzbek sports TV presenter announcing a new chapter title: slow, emphatic, dramatic"
 for i, (h, t) in enumerate(items):
-    b = say(t, HEAD if h else NARR)
-    fn = f"parts/{i:03d}.wav"; open(fn + ".bin", "wb").write(b)
+    import hashlib
+    fn = "parts/" + hashlib.md5((vid + M + t + ("H" if h else "N")).encode()).hexdigest()[:16] + ".wav"
+    if not os.path.exists(fn + ".bin"):
+        open(fn + ".bin", "wb").write(say(t, HEAD if h else NARR))
     subprocess.run(f"ffmpeg -loglevel error -y -i {fn}.bin -ac 1 -ar 24000 {fn}", shell=True, check=True)
     lst.append(fn); lst.append("sil_long.wav" if h else "sil.wav")
     print(f"{i + 1}/{len(items)}", flush=True)
