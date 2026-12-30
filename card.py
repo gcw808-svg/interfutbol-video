@@ -1781,7 +1781,9 @@ if __name__ == "__main__":
         job = None
     if job:
         j = wapi("/ub/cjob?id=" + job)
-        if j and j.get("ai") and not j.get("face"):
+        # ODAMSIZ FUTBOLKA RASMLARI TAQIQLANGAN (2026-12-30, Bratan: 1094, 1121, 1127, 1137, 1146-postlar — stol/ilgich/stadiondagi
+        # odamsiz futbolka sun'iy rasmlari "umuman qo'yma"). Bu yo'l faqat AI_SCENE_ON=1 bo'lsa ishlaydi — kanalga hech qachon yoqilmaydi.
+        if j and j.get("ai") and not j.get("face") and os.environ.get("AI_SCENE_ON") == "1":
             # SUN'IY INTELLEKT SAHNASI (2026-11-29): bazada ishlatilmagan surat yo'q — Gemini yangilik asosida sahna chizadi (worker /ub/aiscene);
             # chiqmasa avvalgidek kartochka. Bitta urinish (qayta urinish yangi pullik/limitli generatsiya bo'ladi).
             try:
