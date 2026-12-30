@@ -2,6 +2,9 @@ name: modallog
 # Modal'dagi ishlar jurnalining oxirgi qismini ko'rish (nosozlikni aniqlash uchun)
 on:
   workflow_dispatch:
+    inputs:
+      app:
+        default: inter-jobs
 jobs:
   log:
     runs-on: ubuntu-slim
@@ -13,4 +16,4 @@ jobs:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
         run: |
-          timeout 60 modal app logs inter-jobs 2>&1 | grep -v -iE 'session|token|secret' | tail -150 | cut -c1-400 || true
+          timeout 60 modal app logs ${{ inputs.app || 'inter-jobs' }} 2>&1 | grep -v -iE 'session|token|secret' | tail -150 | cut -c1-400 || true
