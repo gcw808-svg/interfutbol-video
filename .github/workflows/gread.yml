@@ -1,0 +1,35 @@
+name: gread
+# Gemini klon (D.I.Ibroximov) bilan ombordagi matn faylini to'liq o'qitib, "Inter Diktor — Ovozlar" kanaliga yuboradi (2026-12-31).
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        default: "diktor_tekshiruv/mma2026.txt"
+      name:
+        default: "Gemini_klon_MMA_2026"
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1 || true
+      - run: git fetch -q origin diktor-natija && git show origin/diktor-natija:natija/gemini_voice.json > gv.json
+      - env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          GREAD_FILE: ${{ inputs.file }}
+        run: python3 gread.py
+      - env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          NM: ${{ inputs.name }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, urllib.request, urllib.parse
+          W = "https://inter-futbol-bot.gcw808.workers.dev"
+          key = hashlib.sha256(("ub-" + os.environ["BOT_TOKEN"]).encode()).hexdigest()[:40]
+          k = json.loads(urllib.request.urlopen(urllib.request.Request(W + "/ub/dkkey", data=b"{}", headers={"x-key": key, "content-type": "application/json", "user-agent": "gread"}), timeout=60).read())["k"]
+          r = urllib.request.urlopen(urllib.request.Request(W + "/dkx/send?k=" + k + "&dst=chan&name=" + urllib.parse.quote("namuna_" + os.environ["NM"] + ".mp3") + "&cap=" + urllib.parse.quote("🎙 Gemini klon · D.I.Ibroximov ovozi · to'liq matn"), data=open("gread.mp3", "rb").read(), method="POST", headers={"user-agent": "gread"}), timeout=300).read().decode()
+          print("kanalga:", r[:120])
+          PY

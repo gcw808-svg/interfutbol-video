@@ -1,0 +1,53 @@
+# Gemini klon (D.I.Ibroximov) bilan matn faylini to'liq o'qitish — 2026-12-31. Matn: GREAD_FILE; klon id: gv.json.
+# Sonlar uznum bilan so'zga aylanadi; sarlavhalar alohida, ajratib o'qiladi; uslub matnga qo'shilmaydi (speech_metadata).
+import base64, json, os, re, subprocess, time, urllib.request, urllib.error
+import uznum
+G = os.environ["GEMINI_KEY"]; M = "gemini-3.8-flash-tts"
+vid = json.load(open("gv.json"))["id"]
+raw = open(os.environ["GREAD_FILE"], encoding="utf-8").read()
+raw = re.sub(r"_{5,}", "\n", raw)
+raw = re.sub(r"^\s*MAVZU:\s*", "", raw)
+FIX = [(r"Paramount\+", "Paramount plyus"), (r"\bBMF\b", "Bi Em Ef"), (r"\bMVP\b", "Em Vi Pi"), (r"\bPFL\b", "Pi Ef El"), (r"\bBAA\b", "Birlashgan Arab Amirliklari"),
+       (r"\bAQSh\b", "Amerika Qo'shma Shtatlari"), (r"\bUFC['’]?", "Yu Ef Si "), (r"\bMMA['’]?", "Em Em Ey "), (r"\bRIZIN\b", "Rizin"), (r"\bInter Em Em Ey\b", "Inter Em Em Ey"), (r"(\w)['’](ning|ni|ga|da|dan|dagi|si)\b", r"\1\2")]
+def prep(t):
+    t = t.replace("ʻ", "'").replace("‘", "'").replace("’", "'").replace("ʼ", "'").replace("Т", "T")
+    for a, b in FIX: t = re.sub(a, b, t, flags=re.I)
+    t = uznum.norm(t)
+    return re.sub(r"\s+([,.!?])", r"\1", re.sub(r"\s+", " ", t)).strip()
+items = []
+for line in raw.split("\n"):
+    line = line.strip()
+    if not line: continue
+    letters = [c for c in line if c.isalpha()]
+    head = letters and sum(c.isupper() for c in letters) / len(letters) > 0.8
+    if head:
+        line = line.capitalize().replace(" — ", ". ").rstrip("!") + "."
+    items.append((head, prep(line)))
+print("bo'laklar:", len(items), "sarlavhalar:", sum(h for h, _ in items))
+def say(text, style):
+    body = {"model": M, "input": [{"type": "user_input", "content": [{"type": "text", "text": text, "annotations": [{"type": "speech_metadata", "style": style}]}]}],
+            "response_format": {"type": "audio"}, "generation_config": {"speech_config": [{"voice": vid}]}}
+    for k in range(4):
+        try:
+            r = json.loads(urllib.request.urlopen(urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/interactions", data=json.dumps(body).encode(), headers={"x-goog-api-key": G, "content-type": "application/json"}), timeout=240).read())
+            for st in r.get("steps", []):
+                for c in st.get("content", []) or []:
+                    if c.get("type") == "audio": return base64.b64decode(c["data"])
+        except urllib.error.HTTPError as e:
+            print("HTTP", e.code, e.read().decode()[:200]); time.sleep(10 * (k + 1))
+        except Exception as e:
+            print("xato", type(e).__name__); time.sleep(10)
+    raise SystemExit("audio chiqmadi")
+os.makedirs("parts", exist_ok=True); lst = []
+NARR = "Uzbek documentary sports narrator: warm, confident, lively and natural, like a real human presenter; clear pronunciation, natural pauses"
+HEAD = "Uzbek sports TV presenter announcing a new chapter title: slow, emphatic, dramatic"
+for i, (h, t) in enumerate(items):
+    b = say(t, HEAD if h else NARR)
+    fn = f"parts/{i:03d}.wav"; open(fn + ".bin", "wb").write(b)
+    subprocess.run(f"ffmpeg -loglevel error -y -i {fn}.bin -ac 1 -ar 24000 {fn}", shell=True, check=True)
+    lst.append(fn); lst.append("sil_long.wav" if h else "sil.wav")
+    print(f"{i + 1}/{len(items)}", flush=True)
+subprocess.run("ffmpeg -loglevel error -y -f lavfi -i anullsrc=r=24000:cl=mono -t 0.45 sil.wav && ffmpeg -loglevel error -y -f lavfi -i anullsrc=r=24000:cl=mono -t 0.9 sil_long.wav", shell=True, check=True)
+open("list.txt", "w").write("".join(f"file '{x}'\n" for x in lst))
+subprocess.run("ffmpeg -loglevel error -y -f concat -safe 0 -i list.txt -af loudnorm=I=-16:TP=-1.5 -ac 1 -ar 44100 -b:a 128k gread.mp3", shell=True, check=True)
+print("tayyor:", os.path.getsize("gread.mp3") // 1024, "KB")
