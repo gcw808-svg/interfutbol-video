@@ -44,9 +44,9 @@ for a in os.environ["AUDIO"].split():
             b = urllib.request.urlopen(urllib.request.Request(f"{W}/dkx/file?k={k}&m={m}", headers={"user-agent": "dkasr"}), timeout=120).read()
         except Exception:
             continue
-        if len(b) < 20000 or b[:4] == b"PK\x03\x04":
+        if len(b) < 3000 or b[:4] == b"PK\x03\x04":
             continue
-        fp = f"tgaudio/{m}.mp3"; open(fp, "wb").write(b); got.append((len(b), fp))
+        fp = f"tgaudio/{m}.ogg" if b[:4] == b"OggS" else f"tgaudio/{m}.mp3"; open(fp, "wb").write(b); got.append((len(b), fp))
         print("kanal xabari", m, len(b) // 1024, "KB", flush=True)
     got.sort(reverse=True)
     paths += [fp for _, fp in (got[:1] if mode == "katta" else got)]
