@@ -21,7 +21,7 @@ on:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q "kaggle>=1.8" six
@@ -34,6 +34,8 @@ jobs:
           EPOCHS: ${{ inputs.epochs }}
           LABEL: ${{ inputs.label }}
           GPU: ${{ inputs.gpu }}
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           python3 - <<'PY'
@@ -50,4 +52,9 @@ jobs:
           if os.environ.get("GPU") == "none": meta["enable_gpu"] = False
           json.dump(meta, open("k/kernel-metadata.json", "w"))
           PY
-          kaggle kernels push -p k 2>&1 | sed -E 's/[0-9a-f]{48}/[K]/g; s/hf_[A-Za-z0-9]+/[HF]/g' | tail -5
+          if [ "$GPU" = "modal" ]; then
+            # NAVBATSIZ PULLIK YO'L (2026-12-31): Modal L4 videokartasi, sarf chegarasi $10; --detach — ish GitHub tugasa ham davom etadi
+            pip install -q modal && modal run --detach modal_kg.py --path k/run.py 2>&1 | sed -E 's/[0-9a-f]{48}/[K]/g; s/hf_[A-Za-z0-9]+/[HF]/g' | grep -v "^$" | tail -8
+          else
+            kaggle kernels push -p k 2>&1 | sed -E 's/[0-9a-f]{48}/[K]/g; s/hf_[A-Za-z0-9]+/[HF]/g' | tail -5
+          fi
