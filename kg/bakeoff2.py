@@ -111,7 +111,7 @@ for i, c in enumerate(CH):
 def m_V():
     os.chdir(WD)
     py = venv("V")
-    sh(f"uv pip install -q --python {py} {TORCH} soundfile safetensors setuptools huggingface_hub \"voxcpm @ git+https://github.com/OpenBMB/VoxCPM.git\"", True, t=1800)
+    sh(f"uv pip install -q --python {py} {TORCH} soundfile safetensors setuptools 'packaging>=24.2' huggingface_hub \"voxcpm @ git+https://github.com/OpenBMB/VoxCPM.git\"", True, t=1800)
     if not os.path.exists("Anadil_Uzbek_TTS"):
         sh(f"{py} -c \"from huggingface_hub import snapshot_download as s; s('Anadilorg/Anadil_Uzbek_TTS', local_dir='Anadil_Uzbek_TTS')\"", True)
     code = HEAD + """
