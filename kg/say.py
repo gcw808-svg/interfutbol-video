@@ -288,6 +288,13 @@ def run(job):
         fn = ("namuna_" if int(chat) < 0 else "") + "00_TOLIQ_" + re.sub(r"[^\w\- ]+", "", ttl)[:50].strip().replace(" ", "_") + ".mp3"
         r = post("/dkx/send?k=" + K + "&to=" + str(chat) + (f"&reply={job['m']}" if job.get("m") else "") + "&name=" + urllib.parse.quote(fn) + "&cap=" + urllib.parse.quote(f"🎙 {voice} · TO'LIQ MATN · model {mname}"), open("all.mp3", "rb").read())
         print("to'liq audio yuborildi:", '"ok":true' in r, flush=True)
+        # O'ZIM ESHITIB TEKSHIRISH UCHUN (2026-12-30): to'liq audio va matn yopiq HF omborida ham saqlanadi (dkasr "hf:" bilan eshitadi)
+        try:
+            api.upload_file(path_or_fileobj="all.mp3", path_in_repo=f"tekshiruv/{TID}.mp3", repo_id=repo, commit_message=f"tekshiruv {TID}")
+            api.upload_file(path_or_fileobj="\n\n".join(((t or "") + "\n" if t else "") + "\n".join(ps) for t, ps in secs).encode(), path_in_repo=f"tekshiruv/{TID}.txt", repo_id=repo, commit_message=f"tekshiruv {TID}")
+            print("tekshiruv nusxasi:", f"tekshiruv/{TID}.mp3", flush=True)
+        except Exception as e:
+            print("tekshiruv nusxasi saqlanmadi:", type(e).__name__, flush=True)
     if not (job.get("only") or job.get("find")):
         say(chat, f"✅ Tayyor: {sent}/{len(secs)} ta audio, {int((time.time() - t0) / 60)} daqiqada." + (f" Tekshiruvdan past o'tgan bo'laklar: {low} ta — o'sha joylarni eshitib ko'ring." if low else ""))
         if weak:  # qaysi gaplar shubhali — o'zi eshitib topganlari (7 urinishdan keyin ham to'liq to'g'ri chiqmagan)

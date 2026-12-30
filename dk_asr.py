@@ -25,6 +25,9 @@ fw = WhisperModel(ct, device="cpu", compute_type="int8", cpu_threads=os.cpu_coun
 res = {}
 paths = []
 for a in os.environ["AUDIO"].split():
+    if a.startswith("hf:"):  # hf:tekshiruv/<ish>.mp3 — yopiq HF omboridagi diktor natijasi
+        from huggingface_hub import hf_hub_download
+        paths.append(hf_hub_download("BaxtiyorAxrarov/inter-diktor", a[3:], token=os.environ.get("HF_TOKEN"))); continue
     if not a.startswith("tg:"):
         paths.append(a); continue
     # tg:1147-1175 — ovozlar kanalidagi xabarlardan audio olish; "tg:1147-1175:katta" — faqat eng katta faylni (to'liq matn audiosi)

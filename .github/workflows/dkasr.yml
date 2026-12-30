@@ -23,6 +23,7 @@ jobs:
       - env:
           AUDIO: ${{ inputs.audio }}
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
           DK_CACHE: ${{ github.workspace }}/.dkcache
         run: python3 dk_asr.py
       - uses: actions/upload-artifact@v4
