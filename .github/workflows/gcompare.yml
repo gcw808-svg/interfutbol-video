@@ -1,0 +1,30 @@
+name: gcompare
+# D.I.Ibroximov jonli o'qishidan Gemini klon2 va asl o'qish bilan solishtirish (yozuvlar botdan, omborga yuklanmaydi) — 2026-12-31
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        default: "gemini-3.8-flash-lite-tts"
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1 || true; pip install -q librosa numpy
+      - run: git fetch -q origin diktor-natija && git show origin/diktor-natija:natija/gemini_voice.json > gv.json
+      - env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          GM: ${{ inputs.model }}
+        run: python3 gcompare.py
+      - name: natijani omborga yozish (faqat klon audiolari va o'lchovlar, asl yozuvlar emas)
+        run: |
+          git config user.name "Dasyor"; git config user.email "dasyor@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch -q origin diktor-natija && git checkout -q -B diktor-natija FETCH_HEAD
+            mkdir -p natija && cp out/* natija/ && git add -f natija && git commit -q -m "gcompare ${{ github.run_id }}" || true
+            git push -q origin HEAD:diktor-natija && break; sleep 7
+          done
