@@ -21,7 +21,7 @@ for line in raw.split("\n"):
     letters = [c for c in line if c.isalpha()]
     head = letters and sum(c.isupper() for c in letters) / len(letters) > 0.8
     if head:
-        line = line.capitalize().replace(" — ", ". ").rstrip("!") + "."
+        continue  # KATTA HARFLI SARLAVHALAR O'QILMAYDI (Bratan, 2026-12-31: "odatda katta harflar bilan yozilgan mavzular o'qilmaydi")
     items.append((head, prep(line)))
 # KUNLIK LIMIT (2026-12-31: Tier 1 da kuniga 100 so'rov — 94 bo'lak bitta matnning o'zida tugatib qo'ydi): abzatslar ~1400 belgigacha birlashtiriladi,
 # sarlavha alohida qoladi; tayyor bo'laklar parts/ da saqlanadi (keyingi urinishda qayta so'ralmaydi)
@@ -46,7 +46,9 @@ def say(text, style):
             print("xato", type(e).__name__); time.sleep(10)
     raise SystemExit("audio chiqmadi")
 os.makedirs("parts", exist_ok=True); lst = []
-NARR = "Uzbek documentary sports narrator: warm, confident, lively and natural, like a real human presenter; clear pronunciation, natural pauses"
+NARR = ("Native Tashkent Uzbek speaker, lively and natural documentary sports narrator, like a real human presenter. Pronounce Uzbek letters correctly, NOT Russian: "
+        "'o' is an open back rounded vowel close to the a in 'father'; o' is a short rounded o; 'q' is a deep uvular stop from the throat as in qalam; "
+        "'k' is a firm hard k, never palatalized; g' is a voiced uvular fricative; h and x differ.")  # 2026-12-31: Bratan sinovda "C" variantini tanladi
 HEAD = "Uzbek sports TV presenter announcing a new chapter title: slow, emphatic, dramatic"
 for i, (h, t) in enumerate(items):
     import hashlib
