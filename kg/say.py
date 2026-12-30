@@ -288,6 +288,12 @@ def run(job):
         okr = '"ok":true' in r
         sent += okr
         print(f"mavzu {si}/{len(secs)}: {len(full) / sr:.0f} soniya, yuborildi {okr} ({time.time() - t0:.0f}s)", flush=True)
+        if job.get("only") or job.get("find"):  # qisman sinov ham o'zim eshitib tekshirishim uchun saqlanadi (2026-12-30)
+            try:
+                api.upload_file(path_or_fileobj="o.mp3", path_in_repo=f"tekshiruv/{TID}.mp3", repo_id=repo, commit_message=f"tekshiruv {TID}")
+                print("tekshiruv nusxasi:", f"tekshiruv/{TID}.mp3", flush=True)
+            except Exception as e:
+                print("tekshiruv nusxasi saqlanmadi:", type(e).__name__, flush=True)
     if whole and len(secs) > 1 and not (job.get("only") or job.get("find")):
         # TO'LIQ AUDIO (2026-12-19): mavzular alohida kelgandan keyin butun matn bitta fayl bo'lib ham yuboriladi
         sf.write("all.wav", np.concatenate(whole), 24000)
