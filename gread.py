@@ -8,7 +8,7 @@ raw = open(os.environ["GREAD_FILE"], encoding="utf-8").read()
 raw = re.sub(r"_{5,}", "\n", raw)
 raw = re.sub(r"^\s*MAVZU:\s*", "", raw)
 FIX = [(r"Paramount\+", "Paramount plyus"), (r"\bBMF\b", "Bi Em Ef"), (r"\bMVP\b", "Em Vi Pi"), (r"\bPFL\b", "Pi Ef El"), (r"\bBAA\b", "Birlashgan Arab Amirliklari"),
-       (r"\bAQSh\b", "Amerika Qo'shma Shtatlari"), (r"\bUFC['’]?", "Yu Ef Si "), (r"\bMMA['’]?", "Em Em Ey "), (r"\bRIZIN\b", "Rizin"), (r"\bInter Em Em Ey\b", "Inter Em Em Ey"), (r"(\w)['’](ning|ni|ga|da|dan|dagi|si)\b", r"\1\2")]
+       (r"\bAQSh\b", "Amerika Qo'shma Shtatlari"), (r"\bUFC['’]?", "Yu Ef Si"), (r"\bMMA['’]?", "Em Em Ey"), (r"\bRIZIN\b", "Rizin"), (r"\bInter Em Em Ey\b", "Inter Em Em Ey"), (r"(\w)['’](ning|ni|ga|da|dan|dagi|si)\b", r"\1\2")]
 def prep(t):
     t = t.replace("ʻ", "'").replace("‘", "'").replace("’", "'").replace("ʼ", "'").replace("Т", "T")
     for a, b in FIX: t = re.sub(a, b, t, flags=re.I)
@@ -21,13 +21,16 @@ for line in raw.split("\n"):
     letters = [c for c in line if c.isalpha()]
     head = letters and sum(c.isupper() for c in letters) / len(letters) > 0.8
     if head:
-        continue  # KATTA HARFLI SARLAVHALAR O'QILMAYDI (Bratan, 2026-12-31: "odatda katta harflar bilan yozilgan mavzular o'qilmaydi")
+        items.append((True, None)); continue  # KATTA HARFLI SARLAVHALAR O'QILMAYDI — faqat bo'lim chegarasi va uzunroq pauza (Bratan, 2026-12-31: "odatda katta harflar bilan yozilgan mavzular o'qilmaydi")
     items.append((head, prep(line)))
 # KUNLIK LIMIT (2026-12-31: Tier 1 da kuniga 100 so'rov — 94 bo'lak bitta matnning o'zida tugatib qo'ydi): abzatslar ~1400 belgigacha birlashtiriladi,
 # sarlavha alohida qoladi; tayyor bo'laklar parts/ da saqlanadi (keyingi urinishda qayta so'ralmaydi)
 grp = []
+brk = True
 for h, t in items:
-    if h or not grp or grp[-1][0] or len(grp[-1][1]) + len(t) > 1400: grp.append([h, t])
+    if h: brk = True; continue
+    # bo'lak 600 belgidan oshmaydi (uzun bo'lakda ovoz "suzib" ketadi), bo'lim chegarasidan o'tmaydi; bo'lim boshi uzunroq pauza bilan
+    if brk or len(grp[-1][1]) + len(t) > 600: grp.append([brk and bool(grp), t]); brk = False
     else: grp[-1][1] += " " + t
 items = [tuple(x) for x in grp]
 print("bo'laklar:", len(items), "sarlavhalar:", sum(h for h, _ in items))
@@ -46,17 +49,17 @@ def say(text, style):
             print("xato", type(e).__name__); time.sleep(10)
     raise SystemExit("audio chiqmadi")
 os.makedirs("parts", exist_ok=True); lst = []
-NARR = ("Native Tashkent Uzbek speaker, lively and natural documentary sports narrator, like a real human presenter. Pronounce Uzbek letters correctly, NOT Russian: "
-        "'o' is an open back rounded vowel close to the a in 'father'; o' is a short rounded o; 'q' is a deep uvular stop from the throat as in qalam; "
-        "'k' is a firm hard k, never palatalized; g' is a voiced uvular fricative; h and x differ.")  # 2026-12-31: Bratan sinovda "C" variantini tanladi
+NARR = "Uzbek documentary sports narrator: warm, confident, lively and natural, like a real human presenter; clear pronunciation, natural pauses"
+# 2026-12-31: uzun talaffuz ko'rsatmasi + uzun bo'laklar (1100–1400 belgi) sifatni 50–55% dan 20–25% ga tushirdi (Bratan bahosi) — qisqa uslub qaytarildi
 HEAD = "Uzbek sports TV presenter announcing a new chapter title: slow, emphatic, dramatic"
 for i, (h, t) in enumerate(items):
     import hashlib
     fn = "parts/" + hashlib.md5((vid + M + t + ("H" if h else "N")).encode()).hexdigest()[:16] + ".wav"
     if not os.path.exists(fn + ".bin"):
-        open(fn + ".bin", "wb").write(say(t, HEAD if h else NARR))
+        open(fn + ".bin", "wb").write(say(t, NARR))
     subprocess.run(f"ffmpeg -loglevel error -y -i {fn}.bin -ac 1 -ar 24000 {fn}", shell=True, check=True)
-    lst.append(fn); lst.append("sil_long.wav" if h else "sil.wav")
+    if h: lst.append("sil_long.wav")
+    lst.append(fn); lst.append("sil.wav")
     print(f"{i + 1}/{len(items)}", flush=True)
 subprocess.run("ffmpeg -loglevel error -y -f lavfi -i anullsrc=r=24000:cl=mono -t 0.45 sil.wav && ffmpeg -loglevel error -y -f lavfi -i anullsrc=r=24000:cl=mono -t 0.9 sil_long.wav", shell=True, check=True)
 open("list.txt", "w").write("".join(f"file '{x}'\n" for x in lst))
