@@ -1,0 +1,23 @@
+{
+ "asl": {
+  "davomiylik_s": 76.6,
+  "ohang_Hz": 131.6,
+  "ohang_kengligi_yarimton": 10.8,
+  "pauzalar": 24,
+  "pauza_ortacha_s": 0.75
+ },
+ "klon1": {
+  "davomiylik_s": 59.0,
+  "ohang_Hz": 133.9,
+  "ohang_kengligi_yarimton": 12.2,
+  "pauzalar": 21,
+  "pauza_ortacha_s": 0.47
+ },
+ "klon2": {
+  "davomiylik_s": 60.1,
+  "ohang_Hz": 124.2,
+  "ohang_kengligi_yarimton": 11.2,
+  "pauzalar": 17,
+  "pauza_ortacha_s": 0.47
+ }
+}
