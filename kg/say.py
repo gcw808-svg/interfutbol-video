@@ -225,7 +225,10 @@ def run(job):
             if tag == "equal":
                 last = b2
         tail_extra = len(wh) - last if last else 0
-        return max(0.0, r - 0.08 * extra - max(0.0, len(hh) / len(e) - 1.10) - 0.06 * T.long_gaps(wav, sr) - 0.05 * ins - (0.15 if tail_extra >= 1 else 0.0))
+        # TUSHIB QOLGAN SO'ZLAR (2026-12-30, MMA matni run7 bilan: "Besh yil kutilgan..." va "Islom Maxachev..." gaplari umuman o'qilmagan):
+        # matndagi so'zlarning qanchasi eshitilgani hisoblanadi; tushib qolgan har so'z bahoni keskin tushiradi
+        cov = sum(b.size for b in sm.get_matching_blocks()) / max(1, len(we))
+        return max(0.0, r - 0.08 * extra - max(0.0, len(hh) / len(e) - 1.10) - 0.06 * T.long_gaps(wav, sr) - 0.05 * ins - (0.15 if tail_extra >= 1 else 0.0) - 1.5 * max(0.0, 0.92 - cov))
     if not (job.get("only") or job.get("find")):
         say(chat, f"🎙 {voice}: Word qabul qilindi — {len(secs)} ta mavzu, {nchar} belgi. O'qiyapman; har mavzu alohida audio bo'lib keladi.")
     t0, sent, low = time.time(), 0, 0
@@ -250,8 +253,12 @@ def run(job):
                 # 2026-12-29: ko'proq urinish — xato/ortiqcha so'z bilan chiqqan bo'lak boshqa urug' bilan qayta o'qiladi (Kaggle videokartasida vaqt yetadi)
                 plan = [(0.8, 1000), (0.65, 1077), (0.95, 1154), (0.8, 1308), (0.9, 1385)] if short else [(0.95, 1000), (0.95, 1077), (0.9, 1154), (0.95, 1231), (0.92, 1308), (0.95, 1385), (0.9, 1462)]
                 best, bs = None, -1.0
-                for spd, seed in (plan if asr else plan[:1]):
-                    wav, sr, _ = m.infer(ref_file=rf, ref_text=rt, gen_text=c if re.search(r"[.!?…]$", c) else c + ".", nfe_step=32, remove_silence=False, speed=spd, seed=seed)
+                # kayfiyat namunasi bilan yaxshi chiqmasa, oxirgi urinishlar oddiy ohang namunasi bilan qilinadi (gap tushib qolmasligi uchun)
+                tries = [(spd, seed, rf, rt) for spd, seed in plan]
+                if md:
+                    tries = tries[:-2] + [(spd, seed, "ref.wav", reft or T.REFS["oddiy"]) for spd, seed in plan[-2:]]
+                for spd, seed, rf_, rt_ in (tries if asr else tries[:1]):
+                    wav, sr, _ = m.infer(ref_file=rf_, ref_text=rt_, gen_text=c if re.search(r"[.!?…]$", c) else c + ".", nfe_step=32, remove_silence=False, speed=spd, seed=seed)
                     wav = np.asarray(wav, dtype=np.float32)
                     try:
                         sc = score(wav, sr, c) if asr else 1.0

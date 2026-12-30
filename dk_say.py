@@ -72,7 +72,9 @@ def score(fw, wav, sr, text):
     extra = max(0, reps(hw) - reps(ew))
     over = max(0.0, len(h) / len(e) - 1.10)
     ins, tail = T.extra_words(ew, hw)  # 2026-12-29: o'zidan qo'shilgan so'z, ayniqsa gap oxirida — qattiq jazo
-    return max(0.0, r - 0.08 * extra - over - 0.06 * T.long_gaps(wav, sr) - 0.05 * ins - (0.15 if tail >= 1 else 0.0))
+    # 2026-12-30: tushib qolgan so'zlar (butun gap o'qilmay qolishi) — qattiq jazo
+    cov = sum(b.size for b in difflib.SequenceMatcher(None, ew, hw, autojunk=False).get_matching_blocks()) / max(1, len(ew))
+    return max(0.0, r - 0.08 * extra - over - 0.06 * T.long_gaps(wav, sr) - 0.05 * ins - (0.15 if tail >= 1 else 0.0) - 1.5 * max(0.0, 0.92 - cov))
 
 
 def _say(k, job):
