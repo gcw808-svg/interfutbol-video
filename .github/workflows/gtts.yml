@@ -1,0 +1,71 @@
+name: gtts
+# Gemini TTS sinovi (2026-12-31, Bratan Gemini'ni pullik darajaga o'tkazdi): o'zbekcha matnni Gemini 3.8 Flash TTS tayyor ovozi bilan o'qitib,
+# "Inter Diktor — Ovozlar" kanaliga namuna_gemini_*.mp3 qilib yuboradi. O'zbek tili rasmiy ro'yxatda yo'q — sifatni shu sinov ko'rsatadi.
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        default: "Kecha kechqurun bo'lib o'tgan o'yinda mezbonlar so'nggi daqiqalarda g'alaba golini urishdi. Ilya Topuriya UFC tarixida yangi sahifa ochdi."
+      voice:
+        default: "Charon"
+      model:
+        default: "gemini-3.8-flash-tts"
+      style:
+        default: "O'zbek tilida, sport sharhlovchisidek jonli va hayajon bilan o'qi:"
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          T: ${{ inputs.text }}
+          V: ${{ inputs.voice }}
+          M: ${{ inputs.model }}
+          S: ${{ inputs.style }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, subprocess, urllib.request, urllib.error, urllib.parse
+          K = os.environ["GEMINI_KEY"]; M = os.environ["M"]; txt = (os.environ["S"] + " " + os.environ["T"]).strip()
+          def call(url, body):
+              rq = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"x-goog-api-key": K, "content-type": "application/json"})
+              try: return json.loads(urllib.request.urlopen(rq, timeout=120).read())
+              except urllib.error.HTTPError as e: print("HTTP", e.code, e.read().decode()[:400]); return None
+          audio, mime = None, ""
+          j = call("https://generativelanguage.googleapis.com/v1beta/interactions", {"model": M, "input": [{"type": "user_input", "content": [{"type": "text", "text": txt}]}], "response_format": {"type": "audio"}, "generation_config": {"speech_config": [{"voice": os.environ["V"]}]}})
+          if j:
+              for st in j.get("steps", []):
+                  for c in st.get("content", []) or []:
+                      if c.get("type") == "audio": audio, mime = c.get("data"), c.get("mime_type", "")
+          if not audio:
+              j = call(f"https://generativelanguage.googleapis.com/v1beta/models/{M}:generateContent", {"contents": [{"parts": [{"text": txt}]}], "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": os.environ["V"]}}}}})
+              try: p = j["candidates"][0]["content"]["parts"][0]["inlineData"]; audio, mime = p["data"], p.get("mimeType", "")
+              except Exception: print("javob:", json.dumps(j)[:400] if j else None)
+          if not audio: raise SystemExit("audio chiqmadi")
+          raw = base64.b64decode(audio); print("audio:", len(raw), "bayt", mime)
+          open("g.bin", "wb").write(raw)
+          if raw[:4] == b"RIFF": subprocess.run("ffmpeg -loglevel error -y -i g.bin -ac 1 -ar 44100 -b:a 160k g.mp3", shell=True, check=True)
+          else:
+              sr = "24000"
+              if "rate=" in mime: sr = mime.split("rate=")[1].split(";")[0]
+              subprocess.run(f"ffmpeg -loglevel error -y -f s16le -ar {sr} -ac 1 -i g.bin -ar 44100 -b:a 160k g.mp3", shell=True, check=True)
+          key = hashlib.sha256(("ub-" + os.environ["BOT_TOKEN"]).encode()).hexdigest()[:40]
+          W = "https://inter-futbol-bot.gcw808.workers.dev"
+          k = json.loads(urllib.request.urlopen(urllib.request.Request(W + "/ub/dkkey", data=b"{}", headers={"x-key": key, "content-type": "application/json", "user-agent": "gtts"}), timeout=60).read())["k"]
+          cap = "Gemini sinovi · " + M + " · ovoz " + os.environ["V"]
+          r = urllib.request.urlopen(urllib.request.Request(W + "/dkx/send?k=" + k + "&dst=chan&name=" + urllib.parse.quote("namuna_gemini_" + os.environ["V"] + ".mp3") + "&cap=" + urllib.parse.quote(cap), data=open("g.mp3", "rb").read(), method="POST", headers={"user-agent": "gtts"}), timeout=120).read().decode()
+          print("kanalga:", r[:120])
+          os.makedirs("out", exist_ok=True); os.replace("g.mp3", "out/gemini_" + os.environ["V"] + ".mp3")
+          PY
+      - name: natijani omborga yozish
+        run: |
+          git config user.name "Dasyor"; git config user.email "dasyor@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch -q origin diktor-natija && git checkout -q -B diktor-natija FETCH_HEAD
+            mkdir -p natija && cp out/* natija/ && git add -f natija && git commit -q -m "gtts ${{ github.run_id }}" || true
+            git push -q origin HEAD:diktor-natija && break; sleep 7
+          done
