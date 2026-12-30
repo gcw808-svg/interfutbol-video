@@ -1,0 +1,81 @@
+name: gclone
+# Gemini ovoz kloni (2026-12-31, Bratan: D.I.Ibroximov ovozi). create — botga shaxsiy yuborilgan oxirgi ikki ovozli xabardan
+# (qisqasi — inglizcha rozilik, uzunrog'i — o'zbekcha namuna) klon yaratadi va id'ni diktor-natija/natija/gemini_voice.json ga yozadi;
+# say — klon bilan matnni o'qitib "Inter Diktor — Ovozlar" kanaliga namuna_gemini_klon.mp3 qilib yuboradi (uslub matnga qo'shilmaydi, alohida beriladi).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        default: "create"
+      text:
+        default: "Assalomu alaykum, hurmatli muxlislar. Ikki ming yigirma oltinchi yil MMA olamida hatto eng tajribali mutaxassislarning ham taxminlarini ostin-ustun qilgan yil bo'ldi. Ilya Topuriya, Islom Maxachev va Jastin Getji bu yilni hech qachon unutmaydi."
+      style:
+        default: "lively, energetic Uzbek sports commentator"
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1 || true
+      - run: git fetch -q origin diktor-natija && git show origin/diktor-natija:natija/gemini_voice.json > gv.json 2>/dev/null || true
+      - env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          MODE: ${{ inputs.mode }}
+          T: ${{ inputs.text }}
+          S: ${{ inputs.style }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, subprocess, urllib.request, urllib.error, urllib.parse
+          G = os.environ["GEMINI_KEY"]; M = "gemini-3.8-flash-tts"; W = "https://inter-futbol-bot.gcw808.workers.dev"
+          key = hashlib.sha256(("ub-" + os.environ["BOT_TOKEN"]).encode()).hexdigest()[:40]
+          k = json.loads(urllib.request.urlopen(urllib.request.Request(W + "/ub/dkkey", data=b"{}", headers={"x-key": key, "content-type": "application/json", "user-agent": "gclone"}), timeout=60).read())["k"]
+          def gapi(path, body):
+              rq = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/" + path, data=json.dumps(body).encode(), headers={"x-goog-api-key": G, "content-type": "application/json"})
+              try: return json.loads(urllib.request.urlopen(rq, timeout=180).read())
+              except urllib.error.HTTPError as e: print("HTTP", e.code, e.read().decode()[:600]); raise SystemExit(1)
+          def wav(i):
+              b = urllib.request.urlopen(urllib.request.Request(f"{W}/dkx/pfile?k={k}&i={i}", headers={"user-agent": "gclone"}), timeout=60).read()
+              open(f"p{i}.bin", "wb").write(b)
+              subprocess.run(f"ffmpeg -loglevel error -y -i p{i}.bin -ac 1 -ar 24000 -sample_fmt s16 -af 'highpass=f=60,loudnorm=I=-18' p{i}.wav", shell=True, check=True)
+              return open(f"p{i}.wav", "rb").read()
+          os.makedirs("out", exist_ok=True)
+          if os.environ["MODE"] == "create":
+              L = json.loads(urllib.request.urlopen(urllib.request.Request(f"{W}/dkx/plist?k={k}", headers={"user-agent": "gclone"}), timeout=60).read())
+              print("saqlangan ovozli xabarlar:", [(x["i"], x["d"]) for x in L[:6]])
+              two = L[:2]
+              if len(two) < 2: raise SystemExit("ikki yozuv topilmadi")
+              cons, src = sorted(two, key=lambda x: x["d"])  # qisqasi — rozilik, uzunrog'i — namuna
+              print("rozilik:", cons["d"], "s; namuna:", src["d"], "s")
+              body = {"store": True, "voice": {"model": M, "type": "replicated", "display_name": "D.I.Ibroximov — Inter Diktor", "replicated": {
+                  "source_audio": {"mime_type": "audio/wav", "data": base64.b64encode(wav(src["i"])).decode()},
+                  "consent_audio": {"mime_type": "audio/wav", "data": base64.b64encode(wav(cons["i"])).decode()}}}}
+              r = gapi("voices", body)
+              vid = r.get("id") or (r.get("voice") or {}).get("id") or r.get("name", "")
+              print("klon:", vid, "| holat:", {x: r.get(x) for x in ("state", "status", "expire_time") if x in r})
+              json.dump({"id": vid, "name": "D.I.Ibroximov"}, open("out/gemini_voice.json", "w"))
+          else:
+              vid = json.load(open("gv.json"))["id"]
+          txt = os.environ["T"]
+          r = gapi("interactions", {"model": M, "input": [{"type": "user_input", "content": [{"type": "text", "text": txt, "annotations": [{"type": "speech_metadata", "style": os.environ["S"]}]}]}], "response_format": {"type": "audio"}, "generation_config": {"speech_config": [{"voice": vid}]}})
+          audio = None
+          for st in r.get("steps", []):
+              for c in st.get("content", []) or []:
+                  if c.get("type") == "audio": audio = c.get("data")
+          if not audio: raise SystemExit("audio chiqmadi: " + json.dumps(r)[:300])
+          open("g.bin", "wb").write(base64.b64decode(audio))
+          subprocess.run("ffmpeg -loglevel error -y -i g.bin -ac 1 -ar 44100 -b:a 160k out/gemini_klon.mp3", shell=True, check=True)
+          rr = urllib.request.urlopen(urllib.request.Request(W + "/dkx/send?k=" + k + "&dst=chan&name=" + urllib.parse.quote("namuna_gemini_klon.mp3") + "&cap=" + urllib.parse.quote("Gemini klon · D.I.Ibroximov ovozi · sinov"), data=open("out/gemini_klon.mp3", "rb").read(), method="POST", headers={"user-agent": "gclone"}), timeout=120).read().decode()
+          print("kanalga:", rr[:120])
+          PY
+      - name: natijani omborga yozish
+        run: |
+          git config user.name "Dasyor"; git config user.email "dasyor@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch -q origin diktor-natija && git checkout -q -B diktor-natija FETCH_HEAD
+            mkdir -p natija && cp out/* natija/ && git add -f natija && git commit -q -m "gclone ${{ github.run_id }}" || true
+            git push -q origin HEAD:diktor-natija && break; sleep 7
+          done
