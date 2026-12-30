@@ -154,7 +154,12 @@ def main():
     sf.write("o.wav", np.concatenate(audio), sr)
     sh('ffmpeg -loglevel error -y -i o.wav -af loudnorm=I=-16:TP=-1.5 -ac 1 -ar 44100 -b:a 160k o.mp3', True)
     cap = f"Namuna {LABEL} — yangi o'qitilgan diktor ({new}: {total / 60:.0f} daqiqalik bazada {EPOCHS} bosqich)"
-    print(post("/dkx/send?k=" + K + "&dst=chan&name=" + urllib.parse.quote(f"namuna_{LABEL}.mp3") + "&cap=" + urllib.parse.quote(cap), open("o.mp3", "rb").read()), flush=True)
+    # vaqtinchalik kalit 6 soatda o'chadi, o'qitish esa undan uzoqroq bo'lishi mumkin — namuna yuborilmasa ham ish to'xtamaydi, namuna HF'da ham saqlanadi
+    api.upload_file(path_or_fileobj="o.mp3", path_in_repo=f"{new}/namuna_{LABEL}.mp3", repo_id=repo, commit_message="namuna")
+    try:
+        print(post("/dkx/send?k=" + K + "&dst=chan&name=" + urllib.parse.quote(f"namuna_{LABEL}.mp3") + "&cap=" + urllib.parse.quote(cap), open("o.mp3", "rb").read()), flush=True)
+    except Exception as e:
+        print("namunani kanalga yuborib bo'lmadi (kalit muddati o'tgan bo'lishi mumkin):", e, flush=True)
     api.upload_file(path_or_fileobj=b"done", path_in_repo=f"{new}/DONE", repo_id=repo, commit_message="tugadi")
 
 
