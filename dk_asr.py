@@ -23,7 +23,31 @@ from faster_whisper import WhisperModel
 
 fw = WhisperModel(ct, device="cpu", compute_type="int8", cpu_threads=os.cpu_count() or 4)
 res = {}
-for path in os.environ["AUDIO"].split():
+paths = []
+for a in os.environ["AUDIO"].split():
+    if not a.startswith("tg:"):
+        paths.append(a); continue
+    # tg:1147-1175 — ovozlar kanalidagi xabarlardan audio olish; "tg:1147-1175:katta" — faqat eng katta faylni (to'liq matn audiosi)
+    import hashlib, json as _j, urllib.request
+    rng, _, mode = a[3:].partition(":")
+    lo, _, hi = rng.partition("-")
+    W = "https://inter-futbol-bot.gcw808.workers.dev"
+    key = hashlib.sha256(("ub-" + os.environ["BOT_TOKEN"]).encode()).hexdigest()[:40]
+    k = _j.loads(urllib.request.urlopen(urllib.request.Request(W + "/ub/dkkey", data=b"{}", headers={"x-key": key, "content-type": "application/json", "user-agent": "dkasr"}), timeout=120).read())["k"]
+    got = []
+    os.makedirs("tgaudio", exist_ok=True)
+    for m in range(int(lo), int(hi or lo) + 1):
+        try:
+            b = urllib.request.urlopen(urllib.request.Request(f"{W}/dkx/file?k={k}&m={m}", headers={"user-agent": "dkasr"}), timeout=120).read()
+        except Exception:
+            continue
+        if len(b) < 20000 or b[:4] == b"PK\x03\x04":
+            continue
+        fp = f"tgaudio/{m}.mp3"; open(fp, "wb").write(b); got.append((len(b), fp))
+        print("kanal xabari", m, len(b) // 1024, "KB", flush=True)
+    got.sort(reverse=True)
+    paths += [fp for _, fp in (got[:1] if mode == "katta" else got)]
+for path in paths:
     raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", path, "-ac", "1", "-ar", "16000", "-f", "f32le", "-"], capture_output=True, check=True).stdout
     segs, _ = fw.transcribe(np.frombuffer(raw, dtype=np.float32), language="uz", beam_size=5, temperature=0.0, condition_on_previous_text=False, word_timestamps=True, vad_filter=False)
     out = [{"s": round(s.start, 2), "e": round(s.end, 2), "t": s.text.strip(), "w": [[x.word.strip(), round(x.start, 2), round(x.end, 2), round(x.probability, 2)] for x in (s.words or [])]} for s in segs]
