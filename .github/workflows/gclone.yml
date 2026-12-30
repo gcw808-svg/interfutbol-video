@@ -15,6 +15,9 @@ on:
         default: "gemini-3.8-flash-tts"
       name:
         default: "gemini_klon"
+      voice:
+        description: "bo'sh — klon1; aks holda voice_... id"
+        default: ""
 permissions:
   contents: write
 jobs:
@@ -33,6 +36,7 @@ jobs:
           S: ${{ inputs.style }}
           GM: ${{ inputs.model }}
           NM: ${{ inputs.name }}
+          VID: ${{ inputs.voice }}
         run: |
           python3 - <<'PY'
           import base64, hashlib, json, os, subprocess, urllib.request, urllib.error, urllib.parse
@@ -64,7 +68,7 @@ jobs:
               print("klon:", vid, "| holat:", {x: r.get(x) for x in ("state", "status", "expire_time") if x in r})
               json.dump({"id": vid, "name": "D.I.Ibroximov"}, open("out/gemini_voice.json", "w"))
           else:
-              vid = json.load(open("gv.json"))["id"]
+              vid = os.environ.get("VID") or json.load(open("gv.json"))["id"]
           txt = os.environ["T"]
           r = gapi("interactions", {"model": M, "input": [{"type": "user_input", "content": [{"type": "text", "text": txt, "annotations": [{"type": "speech_metadata", "style": os.environ["S"]}]}]}], "response_format": {"type": "audio"}, "generation_config": {"speech_config": [{"voice": vid}]}})
           audio = None
