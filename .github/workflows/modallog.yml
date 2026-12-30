@@ -5,6 +5,9 @@ on:
     inputs:
       app:
         default: inter-jobs
+      grep:
+        description: "faqat shu so'zli qatorlar (bo'sh — hammasi)"
+        default: ""
 jobs:
   log:
     runs-on: ubuntu-slim
@@ -16,4 +19,4 @@ jobs:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
         run: |
-          timeout 60 modal app logs ${{ inputs.app || 'inter-jobs' }} 2>&1 | grep -v -iE 'session|token|secret' | tail -150 | cut -c1-400 || true
+          timeout 60 modal app logs ${{ inputs.app || 'inter-jobs' }} 2>&1 | grep -v -iE 'session|token|secret' | grep -E "${{ inputs.grep || '.' }}" | tail -150 | cut -c1-400 || true
