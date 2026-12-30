@@ -11,6 +11,10 @@ on:
         default: "Assalomu alaykum, hurmatli muxlislar. Ikki ming yigirma oltinchi yil MMA olamida hatto eng tajribali mutaxassislarning ham taxminlarini ostin-ustun qilgan yil bo'ldi. Ilya Topuriya, Islom Maxachev va Jastin Getji bu yilni hech qachon unutmaydi."
       style:
         default: "lively, energetic Uzbek sports commentator"
+      model:
+        default: "gemini-3.8-flash-tts"
+      name:
+        default: "gemini_klon"
 permissions:
   contents: write
 jobs:
@@ -27,10 +31,12 @@ jobs:
           MODE: ${{ inputs.mode }}
           T: ${{ inputs.text }}
           S: ${{ inputs.style }}
+          GM: ${{ inputs.model }}
+          NM: ${{ inputs.name }}
         run: |
           python3 - <<'PY'
           import base64, hashlib, json, os, subprocess, urllib.request, urllib.error, urllib.parse
-          G = os.environ["GEMINI_KEY"]; M = "gemini-3.8-flash-tts"; W = "https://inter-futbol-bot.gcw808.workers.dev"
+          G = os.environ["GEMINI_KEY"]; M = os.environ.get("GM") or "gemini-3.8-flash-tts"; W = "https://inter-futbol-bot.gcw808.workers.dev"
           key = hashlib.sha256(("ub-" + os.environ["BOT_TOKEN"]).encode()).hexdigest()[:40]
           k = json.loads(urllib.request.urlopen(urllib.request.Request(W + "/ub/dkkey", data=b"{}", headers={"x-key": key, "content-type": "application/json", "user-agent": "gclone"}), timeout=60).read())["k"]
           def gapi(path, body):
@@ -68,7 +74,7 @@ jobs:
           if not audio: raise SystemExit("audio chiqmadi: " + json.dumps(r)[:300])
           open("g.bin", "wb").write(base64.b64decode(audio))
           subprocess.run("ffmpeg -loglevel error -y -i g.bin -ac 1 -ar 44100 -b:a 160k out/gemini_klon.mp3", shell=True, check=True)
-          rr = urllib.request.urlopen(urllib.request.Request(W + "/dkx/send?k=" + k + "&dst=chan&name=" + urllib.parse.quote("namuna_gemini_klon.mp3") + "&cap=" + urllib.parse.quote("Gemini klon · D.I.Ibroximov ovozi · sinov"), data=open("out/gemini_klon.mp3", "rb").read(), method="POST", headers={"user-agent": "gclone"}), timeout=120).read().decode()
+          rr = urllib.request.urlopen(urllib.request.Request(W + "/dkx/send?k=" + k + "&dst=chan&name=" + urllib.parse.quote("namuna_" + os.environ["NM"] + ".mp3") + "&cap=" + urllib.parse.quote("Gemini klon sinovi · " + os.environ["NM"]), data=open("out/gemini_klon.mp3", "rb").read(), method="POST", headers={"user-agent": "gclone"}), timeout=120).read().decode()
           print("kanalga:", rr[:120])
           PY
       - name: natijani omborga yozish
