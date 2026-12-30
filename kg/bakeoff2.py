@@ -80,8 +80,13 @@ def m_I():
     if not os.path.exists("index-tts"):
         sh("git clone -q https://github.com/index-tts/index-tts.git index-tts && git clone -q https://github.com/oberkayb/index-tts-2.5-ft.git", True)
     d = f"{WD}/index-tts"
-    sh(f"cd {d} && uv sync --all-extras 2>&1 | tail -3", True, t=2400)
+    r = sh(f"cd {d} && uv sync --all-extras 2>&1 | tail -25", t=2400)
     py = f"{d}/.venv/bin/python"
+    if sh(f"{py} -c 'import torch'").returncode:  # uv sync to'liq o'rnatmagan bo'lsa (1-urinish: torch yo'q edi)
+        sh(f"cd {d} && uv sync 2>&1 | tail -25", t=2400)
+    if sh(f"{py} -c 'import torch'").returncode:
+        sh(f"uv pip install -q --python {py} {TORCH} setuptools", True, t=1800)
+        sh(f"cd {d} && uv pip install -q --python {py} -e . 2>&1 | tail -15", t=1800)
     sh(f"cd {d} && uv pip install -q --python {py} huggingface_hub 'huggingface_hub[cli]' && {py} -c \"from huggingface_hub import snapshot_download as s; s('IndexTeam/IndexTTS-2.5', local_dir='checkpoints'); s('openlimi/IndexTTS-2.5-Uzbek-TTS', local_dir='uzbek')\"", True, t=2400)
     sh(f"cd {d} && ls uzbek uzbek/checkpoints 2>&1 | head -30")
     sh(f"cd {d} && uv pip install -q --python {py} -r ../index-tts-2.5-ft/requirements.txt", t=1800)
@@ -106,7 +111,7 @@ for i, c in enumerate(CH):
 def m_V():
     os.chdir(WD)
     py = venv("V")
-    sh(f"uv pip install -q --python {py} {TORCH} soundfile safetensors voxcpm huggingface_hub", True, t=1800)
+    sh(f"uv pip install -q --python {py} {TORCH} soundfile safetensors setuptools huggingface_hub \"voxcpm @ git+https://github.com/OpenBMB/VoxCPM.git\"", True, t=1800)
     if not os.path.exists("Anadil_Uzbek_TTS"):
         sh(f"{py} -c \"from huggingface_hub import snapshot_download as s; s('Anadilorg/Anadil_Uzbek_TTS', local_dir='Anadil_Uzbek_TTS')\"", True)
     code = HEAD + """
@@ -127,7 +132,7 @@ for i, c in enumerate(CH):
 
 def m_O():
     py = venv("O")
-    sh(f"uv pip install -q --python {py} {TORCH} omnivoice soundfile", True, t=1800)
+    sh(f"uv pip install -q --python {py} {TORCH} omnivoice soundfile setuptools", True, t=1800)
     code = HEAD + """
 import torch, soundfile as sf
 from omnivoice import OmniVoice
@@ -185,31 +190,24 @@ def main():
     os.chdir(WD)
     sh("nvidia-smi | head -12; pip install -q uv huggingface_hub transformers librosa soundfile 2>&1 | tail -1")
     json.dump(CHUNKS, open("chunks.json", "w"))
-    # diktorning ovoz namunasi (botdagi ohang namunasi)
-    ref, reft = None, ""
-    for vk in ("kozim_komilov", "dilshod_ibroximov", "oddiy"):
-        try:
-            b = get(f"/dkx/ttsref?k={K}&m={vk}", True)
-            if len(b) > 20000:
-                ref = b
-                reft = get(f"/dkx/ttsreft?k={K}&m={vk}").get("t") or ""
-                print("namuna:", vk, len(b), "matn:", len(reft), flush=True)
-                break
-        except Exception as e:
-            print("namuna yo'q:", vk, type(e).__name__, flush=True)
-    open("ref_src", "wb").write(ref)
-    sh("ffmpeg -loglevel error -y -i ref_src -ac 1 -ar 24000 ref24.wav && ffmpeg -loglevel error -y -i ref_src -ac 1 -ar 16000 ref16.wav", True)
+    # D.I.Ibroximovning O'Z jonli o'qishi (botga shaxsiy yuborilgan, ochiq omborga yuklanmaydi): 2-abzats, aniq matni bilan.
+    # 1-urinishda botdagi eski F5 namunasi ishlatilgan edi — Bratan natijani 0 ga baholadi.
+    L = get(f"/dkx/plist?k={K}")
+    print("botdagi yozuvlar:", [(x["i"], x["d"]) for x in L[:8]], flush=True)
+    asl = list(reversed(L[:5]))
+    open("ref_src", "wb").write(get(f"/dkx/pfile?k={K}&i={asl[1]['i']}", True))
+    reft = "Mag'lubiyatsiz chempionlar taxtidan tushirildi, faoliyati tugadi deb hisoblangan veteranlar yana cho'qqiga qaytdi. Besh yil kutilgan Konor Makgregorning qaytishi esa bir daqiqadan sal ko'proq davom etdi."
+    sh("ffmpeg -loglevel error -y -i ref_src -af 'highpass=f=60,loudnorm=I=-18' -ac 1 -ar 24000 ref24.wav && ffmpeg -loglevel error -y -i ref24.wav -ac 1 -ar 16000 ref16.wav", True)
     sh("ffprobe -v error -show_entries format=duration -of csv=p=0 ref24.wav")
     import torch
     from transformers import pipeline
     asr = pipeline("automatic-speech-recognition", model="islomov/rubaistt_v2_medium", device=0)
-    if not reft:
-        reft = asr("ref16.wav", generate_kwargs={"language": "uz", "task": "transcribe"})["text"].strip()
+    print("namuna eshitildi:", asr("ref16.wav", generate_kwargs={"language": "uz", "task": "transcribe"})["text"].strip(), flush=True)
     open("reft.txt", "w").write(reft)
     del asr
     torch.cuda.empty_cache()
     done, info = [], {}
-    for L, fn in (("I", m_I), ("O", m_O), ("V", m_V), ("Q", m_Q), ("N", m_N)):
+    for L, fn in (("I", m_I), ("O", m_O), ("V", m_V)):  # Q — ruxsatli (gated), N — Bratan 0 baho berdi
         if ONLY and L not in ONLY:
             continue
         t0 = time.time()
@@ -246,7 +244,7 @@ def main():
         print("NATIJA", L, json.dumps(res[L], ensure_ascii=False), flush=True)
     print("JAMI:", json.dumps({L: (NAMES[L], res[L]["aniqlik"]) for L in res}, ensure_ascii=False), flush=True)
     if res:
-        say("🎙 Yangi o'zbekcha modellar sinovi (9-may xatboshisi, diktor ovoz namunasi bilan). Har harf — boshqa model. Qaysi biri Dilshodga va jonli o'qishga ko'proq o'xshashini ayting.")
+        say("🎙 Yangi o'zbekcha modellar sinovi №2 (9-may xatboshisi, D.I.Ibroximovning o'z jonli o'qishidan namuna bilan). Har harf — boshqa model. Qaysi biri Dilshodga va jonli o'qishga ko'proq o'xshashini ayting.")
         for L in res:
             send(f"o/{L}.wav", f"Namuna {L} — so'zlar aniqligi {res[L]['aniqlik']}%", f"bake2_{L}.mp3")
     print("TUGADI", flush=True)
