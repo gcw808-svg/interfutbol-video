@@ -47,6 +47,7 @@ jobs:
           open("k/run.py", "w", encoding="utf-8").write(src)
           meta = {"id": "baxtiyoraxrarov/inter-diktor-" + os.environ["SCRIPT"], "title": "inter-diktor-" + os.environ["SCRIPT"], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True, "dataset_sources": [], "competition_sources": [], "kernel_sources": []}
           if os.environ.get("GPU") == "T4": meta["machine_shape"] = "NvidiaTeslaT4"
+          if os.environ.get("GPU") == "none": meta["enable_gpu"] = False
           json.dump(meta, open("k/kernel-metadata.json", "w"))
           PY
           kaggle kernels push -p k 2>&1 | sed -E 's/[0-9a-f]{48}/[K]/g; s/hf_[A-Za-z0-9]+/[HF]/g' | tail -5
