@@ -68,6 +68,7 @@ def score(fw, wav, sr, text):
         c = sum(1 for i in range(1, len(w)) if w[i] == w[i - 1] or (len(w[i - 1]) >= 3 and w[i] != w[i - 1] and w[i].startswith(w[i - 1])))
         c += sum(1 for i in range(3, len(w)) if w[i - 1:i + 1] == w[i - 3:i - 1])
         c += sum(1 for x in w if re.match(r"([a-z]{3,})\1", x))
+        c += sum(1 for i in range(1, len(w)) if len(w[i]) >= 3 and w[i] != w[i - 1] and w[i - 1].endswith(w[i]))  # "namoyish ish" — so'z oxiri takrori (2026-12-30)
         return c
     extra = max(0, reps(hw) - reps(ew))
     over = max(0.0, len(h) / len(e) - 1.10)
