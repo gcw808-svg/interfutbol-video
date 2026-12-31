@@ -111,10 +111,11 @@ for i, c in enumerate(CH):
 def m_V():
     os.chdir(WD)
     py = venv("V")
-    sh(f"uv pip install -q --python {py} {TORCH} soundfile safetensors 'setuptools<80' 'packaging>=24.2' wheel huggingface_hub", True, t=1800)
-    # 1-urinish: PyPI'dagi voxcpm eski (voxcpm2 yo'q); 2-urinish: git'dan qurishda packaging.licenses xatosi — endi qurish izolyatsiyasiz
-    if sh(f"uv pip install -q --python {py} -U 'voxcpm>=2'").returncode or sh(f"{py} -c 'import voxcpm.model.voxcpm2'").returncode:
-        sh(f"uv pip install -q --python {py} --no-build-isolation 'voxcpm @ git+https://github.com/OpenBMB/VoxCPM.git'", True, t=1800)
+    # 3 urinish yiqildi (eski PyPI paketi; packaging.licenses; torch 2.6 bilan mos kelmadi) — endi torch'ni VoxCPM o'zi tanlaydi,
+    # qurish izolyatsiyasiz va packaging.licenses talab qilmaydigan setuptools bilan
+    sh(f"uv pip install -q --python {py} 'setuptools<75' wheel 'packaging>=24.2' soundfile safetensors huggingface_hub", True)
+    sh(f"uv pip install --python {py} --no-build-isolation 'voxcpm @ git+https://github.com/OpenBMB/VoxCPM.git' 2>&1 | tail -20", True, t=1800)
+    sh(f"{py} -c 'import torch, voxcpm; print(torch.__version__, torch.cuda.is_available())'", True)
     if not os.path.exists("Anadil_Uzbek_TTS"):
         sh(f"{py} -c \"from huggingface_hub import snapshot_download as s; s('Anadilorg/Anadil_Uzbek_TTS', local_dir='Anadil_Uzbek_TTS')\"", True)
     code = HEAD + """
