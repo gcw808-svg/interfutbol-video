@@ -37,9 +37,12 @@ print("bo'laklar:", len(items), "sarlavhalar:", sum(h for h, _ in items))
 def say(text, style):
     body = {"model": M, "input": [{"type": "user_input", "content": [{"type": "text", "text": text, "annotations": [{"type": "speech_metadata", "style": style}]}]}],
             "response_format": {"type": "audio"}, "generation_config": {"speech_config": [{"voice": vid}]}}
-    for k in range(4):
+    # 2026-12-31: avval FLEX (yarim narx, navbatli) — 3 urinish; band bo'lsa (503/429) oddiy darajaga qaytadi
+    for k in range(7):
+        body.pop("service_tier", None)
+        if k < 3 and os.environ.get("GTIER", "flex") == "flex": body["service_tier"] = "flex"
         try:
-            r = json.loads(urllib.request.urlopen(urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/interactions", data=json.dumps(body).encode(), headers={"x-goog-api-key": G, "content-type": "application/json"}), timeout=240).read())
+            r = json.loads(urllib.request.urlopen(urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/interactions", data=json.dumps(body).encode(), headers={"x-goog-api-key": G, "content-type": "application/json"}), timeout=900).read())
             for st in r.get("steps", []):
                 for c in st.get("content", []) or []:
                     if c.get("type") == "audio": return base64.b64decode(c["data"])
@@ -49,7 +52,8 @@ def say(text, style):
             print("xato", type(e).__name__); time.sleep(10)
     raise SystemExit("audio chiqmadi")
 os.makedirs("parts", exist_ok=True); lst = []
-NARR = "Uzbek documentary sports narrator: warm, confident, lively and natural, like a real human presenter; clear pronunciation, natural pauses"
+# 2026-12-31: "unhurried" — asl D.I.Ibroximov o'qishiga yaqinroq sur'at (9-may sinovida klon2 97%, klon1 94%)
+NARR = "Uzbek documentary sports narrator: warm, confident, unhurried; natural pauses between sentences like a real human presenter; clear pronunciation"
 # 2026-12-31: uzun talaffuz ko'rsatmasi + uzun bo'laklar (1100–1400 belgi) sifatni 50–55% dan 20–25% ga tushirdi (Bratan bahosi) — qisqa uslub qaytarildi
 HEAD = "Uzbek sports TV presenter announcing a new chapter title: slow, emphatic, dramatic"
 for i, (h, t) in enumerate(items):
