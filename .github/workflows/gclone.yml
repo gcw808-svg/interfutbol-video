@@ -7,6 +7,9 @@ on:
     inputs:
       mode:
         default: "create"
+      tier:
+        description: "bo'sh — oddiy; flex — yarim narx (navbatli)"
+        default: ""
       text:
         default: "Assalomu alaykum, hurmatli muxlislar. Ikki ming yigirma oltinchi yil MMA olamida hatto eng tajribali mutaxassislarning ham taxminlarini ostin-ustun qilgan yil bo'ldi. Ilya Topuriya, Islom Maxachev va Jastin Getji bu yilni hech qachon unutmaydi."
       style:
@@ -37,6 +40,7 @@ jobs:
           GM: ${{ inputs.model }}
           NM: ${{ inputs.name }}
           VID: ${{ inputs.voice }}
+          TIER: ${{ inputs.tier }}
         run: |
           python3 - <<'PY'
           import base64, hashlib, json, os, subprocess, urllib.request, urllib.error, urllib.parse
@@ -45,7 +49,10 @@ jobs:
           k = json.loads(urllib.request.urlopen(urllib.request.Request(W + "/ub/dkkey", data=b"{}", headers={"x-key": key, "content-type": "application/json", "user-agent": "gclone"}), timeout=60).read())["k"]
           def gapi(path, body):
               rq = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/" + path, data=json.dumps(body).encode(), headers={"x-goog-api-key": G, "content-type": "application/json"})
-              try: return json.loads(urllib.request.urlopen(rq, timeout=180).read())
+              try:
+                  rs = urllib.request.urlopen(rq, timeout=900)
+                  print("xizmat darajasi:", rs.headers.get("x-gemini-service-tier"))
+                  return json.loads(rs.read())
               except urllib.error.HTTPError as e: print("HTTP", e.code, e.read().decode()[:600]); raise SystemExit(1)
           def wav(i):
               b = urllib.request.urlopen(urllib.request.Request(f"{W}/dkx/pfile?k={k}&i={i}", headers={"user-agent": "gclone"}), timeout=60).read()
@@ -70,7 +77,8 @@ jobs:
           else:
               vid = os.environ.get("VID") or json.load(open("gv.json"))["id"]
           txt = os.environ["T"]
-          r = gapi("interactions", {"model": M, "input": [{"type": "user_input", "content": [{"type": "text", "text": txt, "annotations": [{"type": "speech_metadata", "style": os.environ["S"]}]}]}], "response_format": {"type": "audio"}, "generation_config": {"speech_config": [{"voice": vid}]}})
+          r = gapi("interactions", {"model": M, "input": [{"type": "user_input", "content": [{"type": "text", "text": txt, "annotations": [{"type": "speech_metadata", "style": os.environ["S"]}]}]}], "response_format": {"type": "audio"}, "generation_config": {"speech_config": [{"voice": vid}]}, **({"service_tier": os.environ["TIER"]} if os.environ.get("TIER") else {})})
+          print("usage:", json.dumps(r.get("usage") or r.get("usage_metadata") or {})[:400])
           audio = None
           for st in r.get("steps", []):
               for c in st.get("content", []) or []:
