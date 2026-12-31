@@ -115,6 +115,8 @@ def m_V():
     # qurish izolyatsiyasiz va packaging.licenses talab qilmaydigan setuptools bilan
     sh(f"uv pip install -q --python {py} 'setuptools>=78' wheel 'packaging>=25' soundfile safetensors huggingface_hub", True)
     sh(f"uv pip install --python {py} --no-build-isolation 'voxcpm @ git+https://github.com/OpenBMB/VoxCPM.git' 2>&1 | tail -20", True, t=1800)
+    # 5-urinish: eng yangi torch'da torch.jit.script yo'q — VoxCPM2 bilan mos torch 2.8 qo'yiladi
+    sh(f"uv pip install -q --python {py} --extra-index-url https://download.pytorch.org/whl/cu128 torch==2.8.0 torchaudio==2.8.0", True, t=1800)
     sh(f"{py} -c 'import torch, voxcpm; print(torch.__version__, torch.cuda.is_available())'", True)
     if not os.path.exists("Anadil_Uzbek_TTS"):
         sh(f"{py} -c \"from huggingface_hub import snapshot_download as s; s('Anadilorg/Anadil_Uzbek_TTS', local_dir='Anadil_Uzbek_TTS')\"", True)
