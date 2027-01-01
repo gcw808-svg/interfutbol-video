@@ -84,7 +84,7 @@ jobs:
               print("rozilik:", cons["d"], "s; namuna:", src["d"], "s")
               who = os.environ.get("WHO") or "D.I.Ibroximov"
               wav(src["i"]); sa, sd = trim(src["i"]); print("namuna Google uchun kesildi:", round(sd, 1), "s (asl:", src["d"], "s)")
-              body = {"store": True, "voice": {"model": M, "type": "replicated", "display_name": who + " — Inter Diktor", "replicated": {
+              body = {"store": True, "voice": {"type": "replicated", "display_name": who + " — Inter Diktor", "replicated": {
                   "source_audio": {"mime_type": "audio/wav", "data": base64.b64encode(sa).decode()},
                   "consent_audio": {"mime_type": "audio/wav", "data": base64.b64encode(wav(cons["i"])).decode()}}}}
               r = gapi("voices", body)
