@@ -7,6 +7,9 @@ on:
     inputs:
       mode:
         default: "create"
+      who:
+        description: "klon egasi (masalan A.B.Axrarov); bo'sh — D.I.Ibroximov (klon1 asosiy bo'lib qoladi)"
+        default: ""
       tier:
         description: "bo'sh — oddiy; flex — yarim narx (navbatli)"
         default: ""
@@ -41,9 +44,10 @@ jobs:
           NM: ${{ inputs.name }}
           VID: ${{ inputs.voice }}
           TIER: ${{ inputs.tier }}
+          WHO: ${{ inputs.who }}
         run: |
           python3 - <<'PY'
-          import base64, hashlib, json, os, subprocess, urllib.request, urllib.error, urllib.parse
+          import base64, hashlib, json, os, re, subprocess, urllib.request, urllib.error, urllib.parse
           G = os.environ["GEMINI_KEY"]; M = os.environ.get("GM") or "gemini-3.8-flash-tts"; W = "https://inter-futbol-bot.gcw808.workers.dev"
           key = hashlib.sha256(("ub-" + os.environ["BOT_TOKEN"]).encode()).hexdigest()[:40]
           k = json.loads(urllib.request.urlopen(urllib.request.Request(W + "/ub/dkkey", data=b"{}", headers={"x-key": key, "content-type": "application/json", "user-agent": "gclone"}), timeout=60).read())["k"]
@@ -59,6 +63,17 @@ jobs:
               open(f"p{i}.bin", "wb").write(b)
               subprocess.run(f"ffmpeg -loglevel error -y -i p{i}.bin -ac 1 -ar 24000 -sample_fmt s16 -af 'highpass=f=60,loudnorm=I=-18' p{i}.wav", shell=True, check=True)
               return open(f"p{i}.wav", "rb").read()
+          def trim(i, mx=29.5):
+              # Google 30 s dan uzun namunani qabul qilmaydi: boshidagi jimlik olinadi, 29.5 s gacha bo'lgan eng so'nggi pauzada kesiladi
+              subprocess.run(f"ffmpeg -loglevel error -y -i p{i}.wav -af 'silenceremove=start_periods=1:start_threshold=-45dB' t{i}.wav", shell=True, check=True)
+              d = float(subprocess.run(f"ffprobe -v error -show_entries format=duration -of csv=p=0 t{i}.wav", shell=True, capture_output=True, text=True).stdout)
+              if d <= mx: return open(f"t{i}.wav", "rb").read(), d
+              out = subprocess.run(f"ffmpeg -i t{i}.wav -af silencedetect=n=-35dB:d=0.25 -f null -", shell=True, capture_output=True, text=True).stderr
+              import re as _re
+              st = [float(x) for x in _re.findall(r"silence_start: ([0-9.]+)", out)]
+              cut = max([x for x in st if 15 <= x <= mx] or [mx])
+              subprocess.run(f"ffmpeg -loglevel error -y -i t{i}.wav -t {cut + 0.15} -af 'afade=t=out:st={cut - 0.1}:d=0.25' c{i}.wav", shell=True, check=True)
+              return open(f"c{i}.wav", "rb").read(), cut
           os.makedirs("out", exist_ok=True)
           if os.environ["MODE"] == "create":
               L = json.loads(urllib.request.urlopen(urllib.request.Request(f"{W}/dkx/plist?k={k}", headers={"user-agent": "gclone"}), timeout=60).read())
@@ -67,13 +82,16 @@ jobs:
               if len(two) < 2: raise SystemExit("ikki yozuv topilmadi")
               cons, src = sorted(two, key=lambda x: x["d"])  # qisqasi — rozilik, uzunrog'i — namuna
               print("rozilik:", cons["d"], "s; namuna:", src["d"], "s")
-              body = {"store": True, "voice": {"model": M, "type": "replicated", "display_name": "D.I.Ibroximov — Inter Diktor", "replicated": {
-                  "source_audio": {"mime_type": "audio/wav", "data": base64.b64encode(wav(src["i"])).decode()},
+              who = os.environ.get("WHO") or "D.I.Ibroximov"
+              wav(src["i"]); sa, sd = trim(src["i"]); print("namuna Google uchun kesildi:", round(sd, 1), "s (asl:", src["d"], "s)")
+              body = {"store": True, "voice": {"model": M, "type": "replicated", "display_name": who + " — Inter Diktor", "replicated": {
+                  "source_audio": {"mime_type": "audio/wav", "data": base64.b64encode(sa).decode()},
                   "consent_audio": {"mime_type": "audio/wav", "data": base64.b64encode(wav(cons["i"])).decode()}}}}
               r = gapi("voices", body)
               vid = r.get("id") or (r.get("voice") or {}).get("id") or r.get("name", "")
               print("klon:", vid, "| holat:", {x: r.get(x) for x in ("state", "status", "expire_time") if x in r})
-              json.dump({"id": vid, "name": "D.I.Ibroximov"}, open("out/gemini_voice.json", "w"))
+              if who == "D.I.Ibroximov": json.dump({"id": vid, "name": who}, open("out/gemini_voice.json", "w"))
+              else: json.dump({"id": vid, "name": who}, open("out/gemini_voice_" + re.sub(r"[^A-Za-z0-9]+", "_", who) + ".json", "w"))  # asosiy klon1 o'zgarmaydi
           else:
               vid = os.environ.get("VID") or json.load(open("gv.json"))["id"]
           txt = os.environ["T"]
